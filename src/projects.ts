@@ -44,7 +44,7 @@ export const projects: Project[] = [
     slug: "bankd",
     name: "Bankd",
     short: "A prop firm for memecoin traders",
-    line: "Trade with practice money at real prices. Pass two stages without losing too much and Bankd gives you up to $25,000 to trade. You keep up to 85% of the profit, paid in SOL.",
+    line: "Trade with practice money at real prices. Pass two stages without losing too much and Bankd gives you up to $25,000 to trade. Keep up to 85% of the profit in SOL.",
     url: "https://www.bankd.fun",
     screens: [
       { id: "trade", label: "Terminal" },
