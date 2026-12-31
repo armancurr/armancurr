@@ -4,8 +4,8 @@ import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 
 import type { Frame } from "@/frames";
 
 const PHONE = "(max-width: 700px)";
-/** How much of a page a preview shows, in the page's own pixels. */
-const SCREEN = { wide: 900, phone: 700 };
+/** How much of a page a preview shows, in the page's own pixels. Pages that fill the window are captured at this height. */
+const SCREEN = { wide: 1140, phone: 844 };
 
 /**
  * One frozen page, scaled to whatever width it is given. The page inside is real HTML laid out at its own size,
@@ -25,7 +25,7 @@ export function Pane({
   frame: Frame;
   /** At full size the page answers to the pointer. */
   live: boolean;
-  /** Only the first screenful, so every preview is the same size. */
+  /** Only the top, so every preview is the same size. */
   crop?: boolean;
   show?: boolean;
   eager?: boolean;
@@ -35,7 +35,13 @@ export function Pane({
   const box = useRef<HTMLDivElement>(null);
   const page = useRef<HTMLIFrameElement>(null);
   const [phone, setPhone] = useState<boolean | null>(null);
-  const [near, setNear] = useState(eager);
+  const [seen, setSeen] = useState(false);
+  const near = seen || eager;
+
+  // Once loaded, a page stays, so it can leave the screen in one piece and be there at once next time.
+  useEffect(() => {
+    if (eager) setSeen(true);
+  }, [eager]);
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
@@ -49,7 +55,7 @@ export function Pane({
   useEffect(() => {
     const el = box.current;
     if (!el || near || !show) return;
-    const io = new IntersectionObserver(([e]) => e.isIntersecting && setNear(true), { rootMargin: "150% 0px" });
+    const io = new IntersectionObserver(([e]) => e.isIntersecting && setSeen(true), { rootMargin: "150% 0px" });
     io.observe(el);
     return () => io.disconnect();
   }, [near, show]);
@@ -97,6 +103,7 @@ export function Pane({
       ref={box}
       id={id}
       className="pane"
+      data-flip
       data-ready={ready ? "" : undefined}
       data-live={live ? "" : undefined}
       style={

@@ -4,6 +4,8 @@ import { IconArrowRight, IconArrowUp, IconArrowUpRight, IconX } from "@tabler/ic
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent } from "react";
 import type { Piece } from "@/frames";
 import { me } from "@/me";
+import { look, play, stop, type Look } from "./flip";
+import { marks } from "./marks";
 import { Pane } from "./pane";
 
 /** What is open: nothing, a project, or one side of a project at full width. */
@@ -11,18 +13,20 @@ type At = { slug?: string; frame?: string };
 const read = (path: string[]): At => ({ slug: path[0], frame: path[1] });
 const href = ({ slug, frame }: At) => `/${[slug, frame].filter(Boolean).join("/")}`;
 
-const MOVE_MS = 700;
 const useIsoLayout = typeof window === "undefined" ? useEffect : useLayoutEffect;
 /** A point on a frame that should stay under the pointer while everything around it changes size. */
 type Anchor = { id: string; at: number; y: number };
 
 export function Wall({ pieces, start }: { pieces: Piece[]; start: string[] }) {
   const [at, setAt] = useState<At>(() => read(start));
-  const [moving, setMoving] = useState(false);
-  // The strips unroll once, and only for somebody who arrives on the home page.
+  // The strips rise once, and only for somebody who arrives on the home page.
   const [arriving, setArriving] = useState(!start.length);
   const wall = useRef<HTMLDivElement>(null);
-  const anchor = useRef<Anchor | "top" | null>(null);
+  const move = useRef<{ before: Look; hold: Anchor | "top"; way: number } | null>(null);
+  // Loading a page costs a few frames, so app pages never load during a move: they come one by one while nothing
+  // is happening, or right after the move that needs them.
+  const [fetched, setFetched] = useState(0);
+  const [settled, setSettled] = useState(at.slug);
   const spot = pieces.findIndex((p) => p.slug === at.slug);
   const open = pieces[spot];
   const next = open && pieces[(spot + 1) % pieces.length];
@@ -32,42 +36,41 @@ export function Wall({ pieces, start }: { pieces: Piece[]; start: string[] }) {
     return () => clearTimeout(t);
   }, []);
 
-  const go = useCallback((to: At, hold: Anchor | "top" = "top", push = true) => {
-    setArriving(false);
-    anchor.current = hold;
-    setMoving(true);
-    setAt(to);
-    if (push) history.pushState(null, "", href(to));
-  }, []);
+  useEffect(() => {
+    const t = setTimeout(() => setSettled(at.slug), 560);
+    return () => clearTimeout(t);
+  }, [at.slug]);
+
+  const total = pieces.reduce((n, p) => n + p.screens.length, 0);
+  useEffect(() => {
+    // Phones have less memory to spare, so there a project loads when it is opened.
+    if (fetched >= total || matchMedia("(max-width: 700px)").matches) return;
+    const t = setTimeout(() => setFetched((n) => n + 1), fetched ? 260 : 2600);
+    return () => clearTimeout(t);
+  }, [at, fetched, total]);
+
+  const go = useCallback(
+    (to: At, hold: Anchor | "top" = "top", push = true) => {
+      const before = look();
+      const from = pieces.findIndex((p) => p.slug === at.slug);
+      const way = pieces.findIndex((p) => p.slug === to.slug) - from;
+      // What peeks up at the end of a project is the next one, so it grows into it.
+      const peek = before.get("next-peek");
+      if (peek && way && peek.y < innerHeight && pieces[(from + 1) % pieces.length].slug === to.slug) before.set(`${to.slug}-landing`, peek);
+      move.current = { before, hold, way: peek && from === pieces.length - 1 && way < -1 ? 1 : Math.sign(way) || 1 };
+      setArriving(false);
+      setAt(to);
+      if (push) history.pushState(null, "", href(to));
+    },
+    [at.slug, pieces],
+  );
 
   useEffect(() => {
+    history.scrollRestoration = "manual";
     const back = () => go(read(location.pathname.split("/").filter(Boolean)), "top", false);
     addEventListener("popstate", back);
     return () => removeEventListener("popstate", back);
   }, [go]);
-
-  // While the columns change width, hold the pressed point still, or glide to the top.
-  useIsoLayout(() => {
-    const goal = anchor.current;
-    anchor.current = null;
-    if (!goal) return;
-    const from = scrollY;
-    const t0 = performance.now();
-    const ms = matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : MOVE_MS;
-    let raf = 0;
-    const step = () => {
-      const k = ms ? Math.min(1, (performance.now() - t0) / ms) : 1;
-      if (goal === "top") scrollTo({ top: from * (1 - k) ** 3, behavior: "instant" });
-      else {
-        const box = document.getElementById(goal.id)?.getBoundingClientRect();
-        if (box) scrollBy({ top: box.top + box.height * goal.at - goal.y, behavior: "instant" });
-      }
-      if (k < 1) raf = requestAnimationFrame(step);
-      else setMoving(false);
-    };
-    step();
-    return () => cancelAnimationFrame(raf);
-  }, [at]);
 
   // Shorter columns travel slower, so all of them end together.
   useIsoLayout(() => {
@@ -85,6 +88,37 @@ export function Wall({ pieces, start }: { pieces: Piece[]; start: string[] }) {
     const ro = new ResizeObserver(measure);
     for (const c of el.querySelectorAll("[data-col] > :first-child")) ro.observe(c);
     return () => ro.disconnect();
+  }, [at]);
+
+  // The new layout is in place. Go to the right spot in it, then let every page travel there from where it was.
+  useIsoLayout(() => {
+    const el = wall.current;
+    const m = move.current;
+    move.current = null;
+    if (!m || !el) return;
+    stop();
+    // The columns' own travel is worked out here, because the browser only updates it with the next frame.
+    el.dataset.still = "";
+    const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const travels = !calm && CSS.supports("animation-timeline", "view()");
+    const top = el.getBoundingClientRect().top + scrollY;
+    const range = el.offsetHeight - innerHeight;
+    const slack = (x: Element) => {
+      const col = travels && range > 0 ? x.closest<HTMLElement>('[data-is="home"], [data-is="open"][data-side="both"] > .col') : null;
+      return col ? Number.parseFloat(col.style.getPropertyValue("--slack")) || 0 : 0;
+    };
+    const done = () => Math.min(1, Math.max(0, (scrollY - top) / range));
+    const held = m.hold === "top" ? null : document.getElementById(m.hold.id);
+    if (m.hold === "top" || !held) scrollTo({ top: 0, behavior: "instant" });
+    else {
+      const box = held.getBoundingClientRect();
+      const goal = box.top + scrollY + box.height * m.hold.at - m.hold.y;
+      const s = slack(held) / range || 0;
+      const inside = (goal - s * top) / (1 - s);
+      scrollTo({ top: inside < top ? goal : inside > top + range ? goal + s * range : inside, behavior: "instant" });
+    }
+    if (!calm) play(m.before, (x) => slack(x) * done(), m.way);
+    delete el.dataset.still;
   }, [at]);
 
   const up = useCallback(() => {
@@ -130,19 +164,27 @@ export function Wall({ pieces, start }: { pieces: Piece[]; start: string[] }) {
   ));
 
   return (
-    <main data-open={open ? "" : undefined} data-moving={moving ? "" : undefined} data-arriving={arriving ? "" : undefined}>
+    <main data-open={open ? "" : undefined} data-arriving={arriving ? "" : undefined}>
       <header className="bar">
         {open ? (
           <>
-            <nav className="switch" aria-label="Projects" style={{ "--n": pieces.length, "--at": spot } as CSSProperties}>
+            <nav className="row switch" aria-label="Projects">
               {pieces.map((p) => (
-                <a key={p.slug} href={href({ slug: p.slug })} aria-current={p === open ? "page" : undefined} onClick={press({ slug: p.slug })}>
-                  {p.name}
+                <a
+                  key={p.slug}
+                  className="flat"
+                  href={href({ slug: p.slug })}
+                  aria-label={p.name}
+                  title={p.name.toLowerCase()}
+                  aria-current={p === open ? "page" : undefined}
+                  onClick={press({ slug: p.slug })}
+                >
+                  {marks[p.slug] ?? p.name}
                 </a>
               ))}
             </nav>
-            <button type="button" className="pill icon" onClick={up} aria-label={at.frame ? "Back to the project" : "Close"}>
-              <IconX size={18} stroke={2} aria-hidden="true" />
+            <button type="button" className="flat" onClick={up} aria-label={at.frame ? "Back to the project" : "Close"}>
+              <IconX size={22} stroke={2.25} aria-hidden="true" />
             </button>
           </>
         ) : (
@@ -166,6 +208,7 @@ export function Wall({ pieces, start }: { pieces: Piece[]; start: string[] }) {
         {pieces.map((p, i) => {
           const is = p === open;
           const landing = `${p.slug}-landing`;
+          const first = pieces.slice(0, i).reduce((n, x) => n + x.screens.length, 0);
           const big = is && side === "landing";
           const to = is ? { slug: p.slug, frame: "landing" } : { slug: p.slug };
           return (
@@ -180,7 +223,7 @@ export function Wall({ pieces, start }: { pieces: Piece[]; start: string[] }) {
             >
               <div className="col" data-col data-part="landing" inert={is && side === "screens"}>
                 <div className="stack">
-                  <h2 className="tag">
+                  <h2 className="tag" id={`${p.slug}-tag`} data-flip>
                     <span>{p.name}</span>
                     <small>{p.short}</small>
                   </h2>
@@ -198,12 +241,12 @@ export function Wall({ pieces, start }: { pieces: Piece[]; start: string[] }) {
               </div>
               <div className="col" data-col data-part="screens" inert={!is || side === "landing"}>
                 <div className="stack">
-                  {p.screens.map((s) => {
+                  {p.screens.map((s, n) => {
                     const id = `${p.slug}-${s.id}`;
                     const large = is && side === "screens";
                     const at = { slug: p.slug, frame: s.id };
                     return (
-                      <Pane key={s.id} id={id} frame={s} live={large} onKey={key} show={is} crop>
+                      <Pane key={s.id} id={id} frame={s} live={large} onKey={key} show={settled === p.slug} eager={settled === p.slug || first + n < fetched} crop>
                         {!large && <a className="hit" href={href(at)} onClick={press(at, id)} aria-label={`${p.name}, ${s.label}, larger`} />}
                       </Pane>
                     );
@@ -221,7 +264,7 @@ export function Wall({ pieces, start }: { pieces: Piece[]; start: string[] }) {
             next, {next.name}
             <IconArrowRight aria-hidden="true" />
           </span>
-          <span className="peek">
+          <span className="peek" style={{ "--fade": next.landing.wide.bg } as CSSProperties}>
             <Pane id="next-peek" frame={next.landing} live={false} onKey={key} />
           </span>
         </a>

@@ -8,7 +8,7 @@ export const me = {
   about:
     "i’m arman. i engineer onchain products end to end: trading terminals, bot engines, lending protocols and ai agents, from the contract to the last pixel, and i move fast.",
   /** The last thing on the home page. */
-  ending: "if you need something like this built, message me on x.",
+  ending: "if you need something like this built, message me on x. tell me what it should do and who it’s for, and i’ll tell you how i’d build it.",
   /** Icons are from tabler.io/icons. */
   links: [
     { label: "x", href: "https://x.com/rrucnamra", Icon: IconBrandXFilled },

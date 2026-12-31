@@ -7,12 +7,16 @@
   --gap: 8px;
   --edge: 20px;
   --round: 8px;
-  --move: 700ms cubic-bezier(0.22, 1, 0.36, 1);
+  --move: 420ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 * {
   box-sizing: border-box;
   margin: 0;
+}
+
+main {
+  overflow-x: clip;
 }
 
 html {
@@ -82,47 +86,28 @@ main:not([data-open]) .bar {
   color: var(--say);
 }
 
-/* Every project by name. The dark block slides to the open one. */
-.switch {
-  position: relative;
-  display: grid;
-  grid-template-columns: repeat(var(--n), 1fr);
-  height: 34px;
-  border-radius: 7px;
-  background: rgb(240 241 242 / 0.86);
-  backdrop-filter: blur(14px);
-  pointer-events: auto;
+/* On a project the icons float over black pages and white ones. White, subtracted from what is behind, is always seen. */
+main[data-open] .bar {
+  gap: 24px;
+  mix-blend-mode: difference;
 }
 
-.switch::before {
-  content: "";
-  position: absolute;
-  inset: 3px auto 3px 3px;
-  width: calc((100% - 6px) / var(--n));
-  border-radius: 5px;
-  background: var(--ink);
-  transform: translateX(calc(100% * var(--at)));
-  transition: transform var(--move);
+.bar > .flat {
+  margin: -8px;
 }
 
-.switch a {
-  position: relative;
-  display: grid;
-  place-items: center;
-  padding: 0 12px;
-  border-radius: 7px;
-  color: var(--soft);
-  font-size: 13px;
-  white-space: nowrap;
-  transition: color 200ms;
-}
-
-.switch a:hover {
-  color: var(--ink);
-}
-
-.switch a[aria-current] {
+main[data-open] .bar .flat {
   color: #fff;
+}
+
+.switch .flat {
+  opacity: 0.42;
+  transition: opacity 200ms;
+}
+
+.switch .flat:hover,
+.switch .flat[aria-current] {
+  opacity: 1;
 }
 
 .pill {
@@ -153,12 +138,6 @@ main:not([data-open]) .bar {
   background: #fff;
 }
 
-/* The bar passes over white pages too, so it keeps an edge. */
-.switch,
-.bar .pill {
-  box-shadow: 0 0 0 1px rgb(19 20 22 / 0.08);
-}
-
 /* The one sentence */
 
 .say {
@@ -174,7 +153,8 @@ main:not([data-open]) .bar {
 /* Anything said large: the opening, the ending, what comes next. */
 .say h1,
 .big {
-  max-width: min(31em, 100% - 180px);
+  /* As wide as the first three of the four columns. */
+  max-width: min((100% - 3 * var(--gap)) * 3 / 4 + 2 * var(--gap), 100% - 240px);
   color: var(--say);
   font-size: clamp(26px, 2.8vw, 44px);
   font-weight: 500;
@@ -183,13 +163,7 @@ main:not([data-open]) .bar {
   text-wrap: pretty;
 }
 
-main[data-open] .bar {
-  padding-block: 16px;
-}
 
-main[data-open] .say h1 {
-  max-width: min(22em, 100% - 420px);
-}
 
 .say .pill {
   align-self: flex-start;
@@ -206,9 +180,9 @@ main[data-open] .say h1 {
 .wall {
   display: flex;
   align-items: flex-start;
+  position: relative;
   gap: var(--gap);
   padding: 0 var(--edge);
-  transition: gap var(--move);
   view-timeline: --wall block;
 }
 
@@ -216,21 +190,11 @@ main[data-open] .say h1 {
 .col {
   min-width: 0;
   flex: 1 1 0px;
-  transition:
-    flex-grow var(--move),
-    flex-basis var(--move),
-    margin var(--move),
-    opacity 300ms;
 }
 
 .project {
   display: flex;
   align-items: flex-start;
-}
-
-.col {
-  position: relative;
-  overflow: clip;
 }
 
 .stack {
@@ -247,9 +211,6 @@ main[data-open] .say h1 {
   flex-direction: column;
   height: 50px;
   overflow: hidden;
-  transition:
-    height var(--move),
-    opacity 200ms;
   font-size: 13px;
   font-weight: 500;
   line-height: 18px;
@@ -264,46 +225,35 @@ main[data-open] .say h1 {
   text-overflow: ellipsis;
 }
 
-[data-part="screens"] {
-  flex: 0 0 0px;
+/* The landing page in full, and beside it the app, the top of each page. */
+[data-is="open"] {
+  gap: var(--gap);
 }
 
-main[data-open] .wall {
-  gap: 0;
-}
-
-main[data-open] .tag {
-  height: 0;
-  opacity: 0;
-}
-
-/* The landing page in full, and beside it the app, a screenful at a time. */
-[data-is="open"] > [data-part="landing"] {
+[data-is="open"][data-side="both"] > [data-part="landing"] {
   flex-grow: 3;
 }
 
-[data-is="open"] > [data-part="screens"] {
-  flex: 2 1 0px;
-  margin-left: var(--gap);
+[data-is="open"][data-side="both"] > [data-part="screens"] {
+  flex-grow: 2;
 }
 
-/* Whatever is not being looked at folds away to nothing. */
+/* Whatever is not being looked at keeps its pages ready, out of sight and out of the way. */
 [data-is="shut"],
+:not([data-is="open"]) > [data-part="screens"],
 [data-is="open"][data-side="screens"] > [data-part="landing"],
 [data-is="open"][data-side="landing"] > [data-part="screens"] {
-  flex: 0 0 0px;
-  height: 100svh;
-  margin-left: 0;
-  overflow: clip;
-  opacity: 0;
+  position: absolute;
+  top: 0;
+  left: var(--edge);
+  width: 25%;
+  height: 0;
+  visibility: hidden;
 }
 
-[data-is="open"][data-side="screens"] > [data-part="screens"] {
-  margin-left: 0;
-}
-
-[data-is="shut"] > .col > .stack {
-  width: 360px;
+main[data-open] .tag {
+  position: absolute;
+  visibility: hidden;
 }
 
 /* A page */
@@ -336,11 +286,6 @@ main[data-open] .tag {
   pointer-events: auto;
 }
 
-/* Scaled as a picture while it moves, drawn sharp again when it lands. */
-[data-moving] .pane iframe {
-  will-change: transform;
-}
-
 .hit {
   position: absolute;
   z-index: 1;
@@ -365,17 +310,13 @@ main[data-open] .tag {
   padding: 120px var(--edge) var(--edge);
 }
 
-.big {
-  max-width: min(25em, 100%);
-  text-wrap: balance;
-}
-
 .next {
   display: block;
   padding: 120px var(--edge) 0;
 }
 
 .next .big {
+  max-width: none;
   display: flex;
   align-items: center;
   gap: 0.35em;
@@ -401,8 +342,25 @@ main[data-open] .tag {
   display: block;
   height: clamp(200px, 36svh, 380px);
   margin-top: 28px;
+  position: relative;
   overflow: clip;
   border-radius: var(--round) var(--round) 0 0;
+}
+
+/* It sinks into its own colour: white for a light site, near black for a dark one. */
+.peek::after {
+  content: "";
+  position: absolute;
+  z-index: 3;
+  inset: 25% 0 0;
+  background: linear-gradient(
+    to top,
+    var(--fade),
+    color-mix(in srgb, var(--fade) 86%, transparent) 22%,
+    color-mix(in srgb, var(--fade) 50%, transparent) 50%,
+    color-mix(in srgb, var(--fade) 16%, transparent) 76%,
+    transparent
+  );
 }
 
 .peek .pane {
@@ -415,17 +373,15 @@ main[data-open] .tag {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  /* Unrolls once, on arrival. */
+  /* Rises once, on arrival. */
   [data-arriving] [data-part="landing"] > .stack {
-    animation: unroll 1400ms calc(var(--i) * 110ms) cubic-bezier(0.22, 1, 0.36, 1) backwards;
+    animation: rise 700ms calc(var(--i) * 70ms) cubic-bezier(0.22, 1, 0.36, 1) backwards;
   }
 
-  @keyframes unroll {
+  @keyframes rise {
     from {
-      clip-path: inset(0 0 100% 0);
-    }
-    to {
-      clip-path: inset(0 0 0 0);
+      opacity: 0;
+      transform: translateY(56px);
     }
   }
 
@@ -435,6 +391,11 @@ main[data-open] .tag {
       animation: keep-up linear both;
       animation-timeline: --wall;
       animation-range: contain 0% contain 100%;
+    }
+
+    /* While wall.tsx measures. */
+    [data-still] [data-col] {
+      animation: none !important;
     }
 
     @keyframes keep-up {
@@ -466,33 +427,19 @@ main[data-open] .tag {
     padding-block: 18px;
   }
 
-  main[data-open] .bar {
-    padding-block: 12px;
-    justify-content: space-between;
-  }
-
-  .switch {
-    flex: 1;
-    max-width: 330px;
-  }
-
-  .switch a {
-    padding: 0 4px;
-  }
-
   .say {
     min-height: 340px;
     padding: 60px var(--edge) 32px;
   }
 
   .say h1,
-  .big,
-  main[data-open] .say h1 {
+  .big {
     max-width: none;
+    font-size: 26px;
   }
 
   main[data-open] .say {
-    min-height: 260px;
+    min-height: 270px;
   }
 
   .pane {
