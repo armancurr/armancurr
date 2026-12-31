@@ -1,0 +1,121 @@
+.coin_card_content {
+  justify-content: space-between;
+  align-items: baseline;
+  opacity: 0;
+  transform: translateY(0.35em);
+  transition: opacity 0.3s var(--easing--fade, ease), transform 0.5s cubic-bezier(0.22, 1, 0.298, 0.955);
+}
+.coin_card_content p {
+  margin: 0;
+  white-space: nowrap;
+}
+.coin_card_mcap {
+  font-variant-numeric: tabular-nums;
+}
+.hero_launches_link:hover .coin_card_content,
+.hero_launches_link:focus-visible .coin_card_content {
+  opacity: 1;
+  transform: none;
+}
+.coin_card_content.is-always {
+  opacity: 1;
+  transform: none;
+}
+@media (hover: none), (pointer: coarse) {
+  .coin_card_content {
+    opacity: 1;
+    transform: none;
+  }
+}
+.hero_launches_wrap {
+  position: relative;
+  flex: none;
+}
+.coin_grid_wrap {
+  background-color: var(--swatch--white);
+  padding: var(--_spacing---section-space--large) var(--site--margin);
+}
+.coin_grid_header {
+  display: flex;
+  flex-flow: column;
+  align-items: flex-start;
+  gap: 1.25rem;
+  margin-bottom: 3rem;
+}
+.coin_grid_heading_row {
+  display: flex;
+  align-items: flex-start;
+}
+.coin_grid_heading {
+  margin: 0;
+}
+.coin_grid_list {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 2.5rem var(--_spacing---space--2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.coin_grid_item .hero_launches_link {
+  display: block;
+  width: 100%;
+}
+.coin_grid_item .hero_launches_video {
+  min-width: 0;
+}
+.coin_card_name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding-bottom: 0.2em;
+  margin-bottom: -0.2em;
+}
+.coin_card_mcap {
+  flex: none;
+}
+.coin_grid_item .cover-image {
+  transition: transform 0.6s cubic-bezier(0.22, 1, 0.298, 0.955);
+}
+.coin_grid_item .hero_launches_link:hover .cover-image {
+  transform: scale(1.04);
+}
+@media (max-width: 991px) {
+  .coin_grid_list {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 600px) {
+  .coin_grid_list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.coin_card_media {
+  background: #111;
+  overflow: hidden;
+}
+.coin_card_media::before {
+  content: "";
+  position: absolute;
+  inset: -12%;
+  background: var(--coin-image) center / cover no-repeat;
+  filter: blur(22px) brightness(0.72) saturate(1.2);
+}
+.coin_card_media .cover-image {
+  object-fit: contain;
+  background-color: transparent;
+}
+.hero_minimap_image {
+  object-fit: cover;
+}
+.coin_card_content {
+  width: 0;
+  min-width: 100%;
+}
+
+.hero_home_video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}

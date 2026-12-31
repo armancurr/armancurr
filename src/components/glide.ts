@@ -10,7 +10,7 @@ let lenis: Lenis | null = null;
 let quietUntil = 0;
 
 /** How far each column trails, side by side. */
-const TRAIL = [0.35, 1, 0.55, 1.3];
+const TRAIL = [0.35, 1.1, 0.65];
 const MOST = 34;
 const COLUMNS = '[data-is="home"], [data-is="open"][data-side="both"] > .col';
 

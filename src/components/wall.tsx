@@ -1,6 +1,6 @@
 "use client";
 
-import { IconArrowDownRight, IconArrowUp, IconArrowUpRight } from "@tabler/icons-react";
+import { IconArrowDownRight, IconArrowUp, IconArrowUpRight, IconMoonFilled, IconSunFilled } from "@tabler/icons-react";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent } from "react";
 import type { Piece } from "@/frames";
 import { Logo } from "@/logo";
@@ -9,6 +9,8 @@ import { look, play, stop, type Look } from "./flip";
 import { glide, jump, rise, settle } from "./glide";
 import { scarce, slow } from "./net";
 import { Pane } from "./pane";
+import { ROW } from "./picture";
+import { swap } from "./theme";
 
 /** What is open: nothing, a project, or one side of a project at full width. */
 type At = { slug?: string; frame?: string };
@@ -27,6 +29,16 @@ const middle = (): Anchor | "top" => {
   return hit && scrollY > 200 ? { id: hit.el.id, at: (y - hit.box.top) / hit.box.height, y } : "top";
 };
 
+/** The pictures of one theme that are on the screen now: the one that shows, or the other one underneath it. */
+const inView = (under: boolean) =>
+  [...document.querySelectorAll<HTMLElement>(`.slices${under ? "[data-under]" : ":not([data-under])"}`)]
+    .filter((s) => s.checkVisibility?.({ visibilityProperty: true }) ?? true)
+    .flatMap((s) => [...s.querySelectorAll("img")])
+    .filter((img) => {
+      const { top, bottom } = img.getBoundingClientRect();
+      return top < innerHeight && bottom > 0;
+    });
+
 /** Text with its line breaks chosen by hand. Narrow screens ignore them and wrap as usual. */
 const lines = (text: string) =>
   text.split("\n").map((line) => (
@@ -34,6 +46,9 @@ const lines = (text: string) =>
       {line}{" "}
     </span>
   ));
+
+/** How large it is on a phone, so that its lines fill the width. */
+const fit = (size: number) => ({ "--fit": size }) as CSSProperties;
 
 export function Wall({ pieces, start }: { pieces: Piece[]; start: string[] }) {
   const [at, setAt] = useState<At>(() => read(start));
@@ -45,6 +60,8 @@ export function Wall({ pieces, start }: { pieces: Piece[]; start: string[] }) {
   // connection the app pages too.
   const [idle, setIdle] = useState<"no" | "wall" | "all">("no");
   const [roomy, setRoomy] = useState(false);
+  // Both themes' pictures are there from the moment somebody reaches for the switch until the new ones have come in.
+  const [both, setBoth] = useState(false);
   const spot = pieces.findIndex((p) => p.slug === at.slug);
   const open = pieces[spot];
   const next = open && pieces[(spot + 1) % pieces.length];
@@ -70,6 +87,24 @@ export function Wall({ pieces, start }: { pieces: Piece[]; start: string[] }) {
       clearTimeout(t);
     };
   }, []);
+
+  useEffect(() => {
+    if (!both) return;
+    const t = setInterval(() => {
+      if (!document.querySelector(".switch:hover") && inView(false).every((img) => img.complete)) setBoth(false);
+    }, 1500);
+    return () => clearInterval(t);
+  }, [both]);
+
+  /** Waits a moment for the other pictures, so the page and everything on it change together. */
+  const flick = () => {
+    setBoth(true);
+    requestAnimationFrame(async () => {
+      const ready = inView(true).map((img) => img.decode().catch(() => {}));
+      await Promise.race([Promise.all(ready), new Promise((done) => setTimeout(done, 600))]);
+      swap();
+    });
+  };
 
   const go = useCallback(
     (to: At, hold: Anchor | "top" = "top", push = true) => {
@@ -98,12 +133,12 @@ export function Wall({ pieces, start }: { pieces: Piece[]; start: string[] }) {
     return () => removeEventListener("popstate", back);
   }, [at, go]);
 
-  // Shorter columns travel slower, so all of them end together.
+  // Shorter columns travel slower, so a row ends together.
   useIsoLayout(() => {
     const el = wall.current;
     if (!el) return;
     const measure = () => {
-      for (const row of [el, ...el.querySelectorAll<HTMLElement>(".project")]) {
+      for (const row of el.querySelectorAll<HTMLElement>(".tier, .project")) {
         const cols = [...row.querySelectorAll<HTMLElement>(":scope > [data-col]")];
         const tall = cols.map((c) => (c.firstElementChild as HTMLElement).offsetHeight);
         const most = Math.max(...tall);
@@ -130,23 +165,30 @@ export function Wall({ pieces, start }: { pieces: Piece[]; start: string[] }) {
     el.dataset.still = "";
     const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
     const travels = !calm && CSS.supports("animation-timeline", "view()");
-    const top = el.getBoundingClientRect().top + scrollY;
-    const range = el.offsetHeight - innerHeight;
-    const slack = (x: Element) => {
-      const col = travels && range > 0 ? x.closest<HTMLElement>('[data-is="home"], [data-is="open"][data-side="both"] > .col') : null;
-      return col ? Number.parseFloat(col.style.getPropertyValue("--slack")) || 0 : 0;
+    /** How far a page's column travels, and over which part of the scroll. */
+    const travel = (x: Element) => {
+      const col = travels ? x.closest<HTMLElement>('[data-is="home"], [data-is="open"][data-side="both"] > .col') : null;
+      const tier = col?.closest<HTMLElement>(".tier");
+      if (!col || !tier) return null;
+      const range = tier.offsetHeight - innerHeight;
+      const slack = Number.parseFloat(col.style.getPropertyValue("--slack")) || 0;
+      return range > 0 ? { slack, range, top: tier.getBoundingClientRect().top + scrollY } : null;
     };
-    const done = () => Math.min(1, Math.max(0, (scrollY - top) / range));
+    const shift = (x: Element) => {
+      const t = travel(x);
+      return t ? t.slack * Math.min(1, Math.max(0, (scrollY - t.top) / t.range)) : 0;
+    };
     const held = m.hold === "top" ? null : document.getElementById(m.hold.id);
     if (m.hold === "top" || !held) jump(0);
     else {
       const box = held.getBoundingClientRect();
       const goal = box.top + scrollY + box.height * m.hold.at - m.hold.y;
-      const s = slack(held) / range || 0;
+      const { slack, range, top } = travel(held) ?? { slack: 0, range: 1, top: 0 };
+      const s = slack / range;
       const inside = (goal - s * top) / (1 - s);
       jump(inside < top ? goal : inside > top + range ? goal + s * range : inside);
     }
-    if (!calm) play(m.before, (x) => slack(x) * done(), m.way);
+    if (!calm) play(m.before, shift, m.way);
     delete el.dataset.still;
   }, [at]);
 
@@ -192,6 +234,7 @@ export function Wall({ pieces, start }: { pieces: Piece[]; start: string[] }) {
     rise();
   };
 
+  const rows = Array.from({ length: Math.ceil(pieces.length / ROW) }, (_, i) => pieces.slice(i * ROW, (i + 1) * ROW));
   const side = at.frame ? (at.frame === "landing" ? "landing" : "screens") : "both";
 
   const social = me.links.map(({ label, href, Icon }) => (
@@ -200,6 +243,21 @@ export function Wall({ pieces, start }: { pieces: Piece[]; start: string[] }) {
     </a>
   ));
 
+  const toggle = (
+    <button
+      type="button"
+      className="flat switch"
+      onPointerEnter={() => setBoth(true)}
+      onFocus={() => setBoth(true)}
+      onClick={flick}
+      aria-label="Dark or light"
+      title="dark or light"
+    >
+      <IconMoonFilled size={20} aria-hidden="true" data-for="light" />
+      <IconSunFilled size={20} aria-hidden="true" data-for="dark" />
+    </button>
+  );
+
   return (
     <main data-open={open ? "" : undefined} data-arriving={arriving ? "" : undefined}>
       <header className="bar">
@@ -207,19 +265,25 @@ export function Wall({ pieces, start }: { pieces: Piece[]; start: string[] }) {
           <Logo />
         </a>
         {open ? (
-          <a key={open.slug} className="pill" href={open.url} target="_blank" rel="noopener">
-            {open.url.replace(/^https:\/\/(www\.)?/, "")}
-            <IconArrowUpRight size={16} stroke={2} aria-hidden="true" />
-          </a>
+          <div key={open.slug} className="row">
+            {open.url && (
+              <a className="pill" href={open.url} target="_blank" rel="noopener">
+                {open.url.replace(/^https:\/\/(www\.)?/, "")}
+                <IconArrowUpRight size={16} stroke={2} aria-hidden="true" />
+              </a>
+            )}
+            {toggle}
+          </div>
         ) : (
           <nav className="row" aria-label="Links">
             {social}
+            {toggle}
           </nav>
         )}
       </header>
 
       <div className="say" key={open?.slug ?? "home"}>
-        <h1>{lines(open ? open.line : me.about)}</h1>
+        <h1 style={fit(open ? open.fit : me.fit.about)}>{lines(open ? open.line : me.about)}</h1>
         {open && (
           <a className="back" href={href(at.frame ? { slug: at.slug } : {})} onClick={leave}>
             {at.frame ? `back to ${open.name}` : "all projects"}
@@ -228,73 +292,79 @@ export function Wall({ pieces, start }: { pieces: Piece[]; start: string[] }) {
       </div>
 
       <div className="wall" ref={wall}>
-        {pieces.map((p, i) => {
-          const is = p === open;
-          const landing = `${p.slug}-landing`;
-          const big = is && side === "landing";
-          const to = is ? { slug: p.slug, frame: "landing" } : { slug: p.slug };
-          return (
-            <section
-              key={p.slug}
-              className="project"
-              data-col
-              data-is={open ? (is ? "open" : "shut") : "home"}
-              data-side={side}
-              inert={!!open && !is}
-              style={{ "--i": i } as CSSProperties}
-            >
-              <div className="col" data-col data-part="landing" inert={is && side === "screens"}>
-                <div className="stack">
-                  <h2 className="tag" id={`${p.slug}-tag`} data-flip>
-                    <span>{p.name}</span>
-                    <small>{p.short}</small>
-                  </h2>
-                  <Pane
-                    id={landing}
-                    frame={p.landing}
-                    part="landing"
-                    stage={big ? "full" : is ? "project" : "wall"}
-                    live={big}
-                    load={is ? "near" : idle !== "no" ? "now" : open ? "no" : "near"}
-                    onKey={key}
-                  >
-                    {!big && (
-                      <a
-                        className="hit"
-                        href={href(to)}
-                        onClick={press(to, is ? landing : undefined)}
-                        aria-label={is ? `${p.name}, landing page at full size` : `Open ${p.name}: ${p.short}`}
-                      />
-                    )}
-                  </Pane>
-                </div>
-              </div>
-              <div className="col" data-col data-part="screens" inert={!is || side === "landing"}>
-                <div className="stack">
-                  {p.screens.map((s) => {
-                    const id = `${p.slug}-${s.id}`;
-                    const large = is && side === "screens";
-                    const at = { slug: p.slug, frame: s.id };
-                    return (
+        {rows.map((row) => (
+          <div key={row[0].slug} className="tier">
+            {row.map((p, i) => {
+              const is = p === open;
+              const landing = `${p.slug}-landing`;
+              const big = is && side === "landing";
+              const to = is ? { slug: p.slug, frame: "landing" } : { slug: p.slug };
+              return (
+                <section
+                  key={p.slug}
+                  className="project"
+                  data-col
+                  data-is={open ? (is ? "open" : "shut") : "home"}
+                  data-side={side}
+                  inert={!!open && !is}
+                  style={{ "--i": i } as CSSProperties}
+                >
+                  <div className="col" data-col data-part="landing" inert={is && side === "screens"}>
+                    <div className="stack">
+                      <h2 className="tag" id={`${p.slug}-tag`} data-flip>
+                        <span>{p.name}</span>
+                        <small>{p.short}</small>
+                      </h2>
                       <Pane
-                        key={s.id}
-                        id={id}
-                        frame={s}
-                        part="screen"
-                        stage={large ? "full" : "project"}
-                        live={large}
-                        load={is ? "near" : idle === "all" && roomy ? "now" : "no"}
+                        id={landing}
+                        frame={p.landing}
+                        part="landing"
+                        stage={big ? "full" : is ? "project" : "wall"}
+                        live={big}
+                        load={is ? "near" : idle !== "no" ? "now" : open ? "no" : "near"}
+                        both={both}
                         onKey={key}
                       >
-                        {!large && <a className="hit" href={href(at)} onClick={press(at, id)} aria-label={`${p.name}, ${s.label}, larger`} />}
+                        {!big && (
+                          <a
+                            className="hit"
+                            href={href(to)}
+                            onClick={press(to, is ? landing : undefined)}
+                            aria-label={is ? `${p.name}, landing page at full size` : `Open ${p.name}: ${p.short}`}
+                          />
+                        )}
                       </Pane>
-                    );
-                  })}
-                </div>
-              </div>
-            </section>
-          );
-        })}
+                    </div>
+                  </div>
+                  <div className="col" data-col data-part="screens" inert={!is || side === "landing"}>
+                    <div className="stack">
+                      {p.screens.map((s) => {
+                        const id = `${p.slug}-${s.id}`;
+                        const large = is && side === "screens";
+                        const at = { slug: p.slug, frame: s.id };
+                        return (
+                          <Pane
+                            key={s.id}
+                            id={id}
+                            frame={s}
+                            part="screen"
+                            stage={large ? "full" : "project"}
+                            live={large}
+                            load={is ? "near" : idle === "all" && roomy ? "now" : "no"}
+                            both={both}
+                            onKey={key}
+                          >
+                            {!large && <a className="hit" href={href(at)} onClick={press(at, id)} aria-label={`${p.name}, ${s.label}, larger`} />}
+                          </Pane>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </section>
+              );
+            })}
+          </div>
+        ))}
       </div>
 
       {next ? (
@@ -303,13 +373,15 @@ export function Wall({ pieces, start }: { pieces: Piece[]; start: string[] }) {
             next, {next.name}
             <IconArrowDownRight aria-hidden="true" />
           </span>
-          <span className="peek" style={{ "--fade": next.landing.wide.bg } as CSSProperties}>
-            <Pane id="next-peek" frame={next.landing} part="landing" stage="full" live={false} onKey={key} />
+          <span className="peek" style={{ "--light": next.landing.light.wide.bg, "--dark": next.landing.dark.wide.bg } as CSSProperties}>
+            <Pane id="next-peek" frame={next.landing} part="landing" stage="full" live={false} both={both} onKey={key} />
           </span>
         </a>
       ) : (
         <footer className="end">
-          <p className="big">{lines(me.ending)}</p>
+          <p className="big" style={fit(me.fit.ending)}>
+            {lines(me.ending)}
+          </p>
           <div className="row">
             {social}
             <button type="button" className="flat" onClick={rise} aria-label="Back to the top">

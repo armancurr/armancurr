@@ -4,10 +4,35 @@
   --soft: #5f6266;
   /* The big sentence: quiet, so the work is the loudest thing here. */
   --say: #7b7e83;
+  --press: #f1f1f2;
+  --press-hover: #e6e6e8;
+  --hairline: rgb(0 0 0 / 0.08);
   --gap: 8px;
   --edge: 20px;
   --round: 8px;
   --move: 420ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+[data-theme="dark"] {
+  --ground: #000;
+  --ink: #f4f4f5;
+  --soft: #9a9da2;
+  --say: #8b8e94;
+  --press: #1a1a1c;
+  --press-hover: #28282b;
+  --hairline: rgb(255 255 255 / 0.13);
+  color-scheme: dark;
+}
+
+/* The page's own black and white, turned around. */
+::selection {
+  background: var(--ink);
+  color: var(--ground);
+}
+
+/* The change between them (theme.ts). */
+::view-transition-group(root) {
+  animation-duration: 320ms;
 }
 
 * {
@@ -77,9 +102,20 @@ button {
   height: 100%;
 }
 
+.pill + .switch {
+  margin-left: 4px;
+}
+
+/* It shows what it changes to. */
+[data-theme="dark"] .switch [data-for="light"],
+html:not([data-theme="dark"]) .switch [data-for="dark"] {
+  display: none;
+}
+
 /* Flat icons. Each is 36px to press, so the row is pulled out to line the drawings up with the edge. */
 .row {
   display: flex;
+  align-items: center;
   margin: -8px;
 }
 
@@ -96,8 +132,11 @@ button {
   transition: color 160ms;
 }
 
-.flat:hover {
-  color: var(--say);
+/* A phone would keep the colour after a tap. */
+@media (hover: hover) {
+  .flat:hover {
+    color: var(--say);
+  }
 }
 
 .pill {
@@ -108,7 +147,7 @@ button {
   padding: 0 12px;
   border: 0;
   border-radius: 7px;
-  background: #f1f1f2;
+  background: var(--press);
   font-size: 13px;
   line-height: 16px;
   white-space: nowrap;
@@ -117,7 +156,7 @@ button {
 }
 
 .pill:hover {
-  background: #e6e6e8;
+  background: var(--press-hover);
 }
 
 /* The one sentence */
@@ -177,12 +216,20 @@ button {
 /* The wall: every column is a page in full. Press one and it takes the width. */
 
 .wall {
+  position: relative;
+  padding: 0 var(--edge);
+}
+
+/* One row of it. Its columns differ in length, so each travels at its own speed and they all end together. */
+.tier {
   display: flex;
   align-items: flex-start;
-  position: relative;
   gap: var(--gap);
-  padding: 0 var(--edge);
-  view-timeline: --wall block;
+  view-timeline: --row block;
+}
+
+main:not([data-open]) .tier + .tier {
+  margin-top: 64px;
 }
 
 .project,
@@ -245,7 +292,7 @@ button {
   position: absolute;
   top: 0;
   left: var(--edge);
-  width: 25%;
+  width: 33%;
   height: 0;
   visibility: hidden;
 }
@@ -272,16 +319,22 @@ main[data-open] .tag {
   overflow: clip;
   aspect-ratio: var(--wide);
   border-radius: var(--round);
-  background: var(--bg);
+  background: var(--light);
+  /* The other theme's pictures lie underneath (pane.tsx). */
+  isolation: isolate;
 }
 
-/* A hairline, so a white page keeps its shape on a white wall. On a dark one it does not show. */
+[data-theme="dark"] .pane {
+  background: var(--dark);
+}
+
+/* A hairline, so a white page keeps its shape on the white wall and a black one on the black wall. */
 .pane::after {
   content: "";
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.08);
+  box-shadow: inset 0 0 0 1px var(--hairline);
   pointer-events: none;
 }
 
@@ -295,11 +348,22 @@ main[data-open] .tag {
   display: none;
 }
 
+.slices[data-under] {
+  z-index: -1;
+}
+
+/* Until the browser says which theme it is, both are there. What is not shown is never loaded. */
+[data-theme="dark"] .slices[data-theme="light"]:not([data-under]),
+html:not([data-theme="dark"]) .slices[data-theme="dark"]:not([data-under]) {
+  display: none !important;
+}
+
 .slices img {
   position: absolute;
   left: 0;
   width: 100%;
   -webkit-touch-callout: none;
+  user-select: none;
 }
 
 /* Never half a picture: it fades in when all of it is there. */
@@ -394,6 +458,14 @@ main[data-open] .tag {
 }
 
 /* It sinks into its own colour: white for a light site, near black for a dark one. */
+.peek {
+  --fade: var(--light);
+}
+
+[data-theme="dark"] .peek {
+  --fade: var(--dark);
+}
+
 .peek::after {
   content: "";
   position: absolute;
@@ -436,7 +508,7 @@ main[data-open] .tag {
     [data-is="home"],
     [data-is="open"][data-side="both"] > .col {
       animation: keep-up linear both;
-      animation-timeline: --wall;
+      animation-timeline: --row;
       animation-range: contain 0% contain 100%;
     }
 
@@ -479,6 +551,20 @@ main[data-open] .tag {
   .big {
     max-width: none;
     font-size: 29px;
+  }
+
+  /* One solid block. The size follows the width of the screen, so the lines break at the same words on every phone, and
+     --fit is the size at which they nearly fill it by themselves. */
+  .say h1,
+  .end .big {
+    font-size: calc((100vw - 2 * var(--edge)) * var(--fit));
+    text-align: justify;
+    text-align-last: justify;
+    text-wrap: wrap;
+  }
+
+  main:not([data-open]) .tier + .tier {
+    margin-top: 28px;
   }
 
   main[data-open] .say {

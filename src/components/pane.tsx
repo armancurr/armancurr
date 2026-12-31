@@ -2,9 +2,11 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
 import type { Frame, Strip } from "@/frames";
+import type { Theme } from "./first";
 import { handOver } from "./glide";
 import { scarce, slow } from "./net";
 import { PHONE, sizes, slices, srcSet, type Kind, type Part, type Stage } from "./picture";
+import { theme, watchTheme } from "./theme";
 
 const ORDER: Stage[] = ["wall", "project", "full"];
 
@@ -31,6 +33,7 @@ export function Pane({
   stage,
   live,
   load = "near",
+  both = false,
   onKey,
   children,
 }: {
@@ -42,12 +45,18 @@ export function Pane({
   live: boolean;
   /** "no": only its colour. "near": when it comes close to the screen. "now": all of it, last in line. */
   load?: "no" | "near" | "now";
+  /** The other theme's pictures are there as well, underneath: the visitor is about to change it, or just did. */
+  both?: boolean;
   onKey: (e: KeyboardEvent) => void;
   children?: ReactNode;
 }) {
   const box = useRef<HTMLDivElement>(null);
   // Until the browser says which it is there are both, and the stylesheet shows one. Pictures that are not shown never load.
   const phone = useSyncExternalStore<boolean | null>(watchPhone, () => matchMedia(PHONE).matches, () => null);
+  const now = useSyncExternalStore<Theme | null>(watchTheme, theme, () => null);
+  const single = frame.light === frame.dark;
+  const themes: Theme[] = single ? ["light"] : now && !both ? [now] : ["light", "dark"];
+  const side = frame[now ?? "light"];
 
   // A page that shrinks keeps its large pictures until it has arrived.
   const [kept, setKept] = useState(stage);
@@ -86,32 +95,63 @@ export function Pane({
       data-live={live ? "" : undefined}
       style={
         {
-          "--wide": `${frame.wide.w} / ${frame.wide.h}`,
-          "--phone": `${frame.phone.w} / ${frame.phone.h}`,
-          "--bg": frame.wide.bg,
+          "--wide": `${side.wide.w} / ${side.wide.h}`,
+          "--phone": `${side.phone.w} / ${side.phone.h}`,
+          "--light": frame.light.wide.bg,
+          "--dark": frame.dark.wide.bg,
         } as CSSProperties
       }
     >
-      {phone !== true && <Slices kind="wide" strip={frame.wide} load={asked} sizes={sizes("wide", part, kept, thin)} />}
-      {phone !== false && <Slices kind="phone" strip={frame.phone} load={asked} sizes={sizes("phone", part, kept, thin)} />}
-      {real && !phone && (live || stage === "project") && <Page frame={frame} live={live} onKey={onKey} />}
+      {themes.flatMap((t) =>
+        (["wide", "phone"] as const).map((kind) => {
+          const strip = frame[t][kind];
+          return (
+            (phone === null || phone === (kind === "phone")) && (
+              <Slices
+                key={strip.base}
+                kind={kind}
+                theme={single ? undefined : t}
+                under={!!now && t !== now && !single}
+                strip={strip}
+                load={asked}
+                sizes={sizes(kind, part, kept, thin)}
+              />
+            )
+          );
+        }),
+      )}
+      {real && !phone && (live || stage === "project") && <Page key={side.src} src={side.src} label={frame.label} strip={side.wide} live={live} onKey={onKey} />}
       {children}
     </div>
   );
 }
 
 /** The page as a stack of pictures. Each fades in once it is there (layout.tsx, globals.css). */
-function Slices({ kind, strip, load, sizes }: { kind: Kind; strip: Strip; load: "no" | "near" | "now"; sizes: string }) {
+function Slices({
+  kind,
+  theme,
+  under,
+  strip,
+  load,
+  sizes,
+}: {
+  kind: Kind;
+  theme?: Theme;
+  under: boolean;
+  strip: Strip;
+  load: "no" | "near" | "now";
+  sizes: string;
+}) {
   const { base, h, tile, widths } = strip;
   return (
-    <div className="slices" data-for={kind} aria-hidden="true">
+    <div className="slices" data-for={kind} data-theme={theme} data-under={under ? "" : undefined} aria-hidden="true">
       {load !== "no" &&
         Array.from({ length: slices(strip) }, (_, i) => (
           <picture key={i}>
             <source type="image/avif" srcSet={srcSet(strip, i, "avif")} sizes={sizes} />
             <img
               alt=""
-              loading={load === "now" ? "eager" : "lazy"}
+              loading={load === "now" && !under ? "eager" : "lazy"}
               decoding="async"
               fetchPriority={load === "now" ? "low" : "auto"}
               draggable={false}
@@ -130,10 +170,10 @@ function Slices({ kind, strip, load, sizes }: { kind: Kind; strip: Strip; load: 
 }
 
 /** The page itself: real HTML laid out at its own size and scaled, so it is sharp at any width. */
-function Page({ frame, live, onKey }: { frame: Frame; live: boolean; onKey: (e: KeyboardEvent) => void }) {
+function Page({ src, label, strip, live, onKey }: { src: string; label: string; strip: Strip; live: boolean; onKey: (e: KeyboardEvent) => void }) {
   const page = useRef<HTMLIFrameElement>(null);
   const [ready, setReady] = useState(false);
-  const { w, h } = frame.wide;
+  const { w, h } = strip;
 
   useEffect(() => {
     const el = page.current;
@@ -161,8 +201,8 @@ function Page({ frame, live, onKey }: { frame: Frame; live: boolean; onKey: (e: 
   return (
     <iframe
       ref={page}
-      src={frame.src}
-      title={frame.label}
+      src={src}
+      title={label}
       tabIndex={-1}
       aria-hidden="true"
       scrolling="no"

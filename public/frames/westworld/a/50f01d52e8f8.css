@@ -1,0 +1,11 @@
+.hero_bottom_item:has(.ww-model) { width: max-content; max-width: none; flex: none; }
+.ww-model { display: flex; align-items: center; gap: 8px; height: 100%; white-space: nowrap; }
+.hero_bottom_left.u-text-mono.u-text-style-xsmall:has(+ *), .hero_bottom_left.u-text-mono.u-text-style-xsmall { width: 7ch; }
+.ww-model-markbox { position: relative; display: block; width: 26px; height: 26px; flex: none; }
+.ww-model-mark { max-width: none; object-fit: contain; position: absolute; inset: 0; width: 100%; height: 100%; transition: opacity .45s cubic-bezier(.4, 0, .2, 1); }
+.ww-model-col { opacity: 0; }
+.ww-model-text { display: block; height: 20px; width: auto; max-width: none; object-fit: contain; flex: none; }
+.ww-model:hover .ww-model-col { opacity: 1; }
+.ww-model:hover .ww-model-markbox:has(.ww-model-col) .ww-model-mono { opacity: 0; }
+.ww-model-mark { transition: none; }
+.ww-model:hover .ww-model-mark { transition-duration: 1s; }
