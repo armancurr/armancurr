@@ -1,8 +1,9 @@
 :root {
   --ground: #dfe0e1;
-  /* All text is black. Grey only answers the pointer. */
-  --ink: #000;
-  --hover: #6f7277;
+  --ink: #131416;
+  --soft: #5f6266;
+  /* The big sentence: quiet, so the work is the loudest thing here. */
+  --say: #7b7e83;
   --gap: 8px;
   --edge: 20px;
   --round: 8px;
@@ -56,20 +57,17 @@ button {
 }
 
 .logo {
-  width: 40px;
   height: 40px;
-  border-radius: 50%;
-  background: rgb(240 241 242 / 0.86);
-  transition: background 160ms;
+  transition: color 160ms;
 }
 
 .logo:hover {
-  background: #fff;
+  color: var(--say);
 }
 
 .logo svg {
   display: block;
-  width: 100%;
+  width: auto;
   height: 100%;
 }
 
@@ -93,7 +91,7 @@ button {
 }
 
 .flat:hover {
-  color: var(--hover);
+  color: var(--say);
 }
 
 .pill {
@@ -133,6 +131,7 @@ button {
 .big {
   /* About three quarters of the page, and the same line breaks at every size. */
   max-width: min(26em, 100%);
+  color: var(--say);
   font-size: clamp(29px, 3.05vw, 52px);
   font-weight: 500;
   letter-spacing: -0.035em;
@@ -145,13 +144,14 @@ button {
   /* Room for a finger, without moving the words. */
   margin: -12px;
   padding: 12px;
+  color: var(--soft);
   font-size: 13px;
   line-height: 16px;
   transition: color 160ms;
 }
 
 .back:hover {
-  color: var(--hover);
+  color: var(--ink);
 }
 
 @keyframes say {
@@ -204,6 +204,7 @@ button {
 
 .tag small {
   overflow: hidden;
+  color: var(--soft);
   font-size: inherit;
   font-weight: 500;
   text-overflow: ellipsis;
@@ -317,7 +318,7 @@ main[data-open] .tag {
 }
 
 .next:hover .big {
-  color: var(--hover);
+  color: var(--ink);
 }
 
 /* The top of the next landing page, running off the bottom of the screen. */
