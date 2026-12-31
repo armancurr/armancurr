@@ -1,0 +1,514 @@
+:root {
+  --ground: #dfe0e1;
+  --ink: #131416;
+  --soft: #5f6266;
+  /* The big sentence: quiet, so the work is the loudest thing here. */
+  --say: #7b7e83;
+  --gap: 8px;
+  --edge: 20px;
+  --round: 8px;
+  --move: 700ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+}
+
+html {
+  background: var(--ground);
+  color: var(--ink);
+  text-transform: lowercase;
+  font-family: var(--sans), system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -webkit-text-size-adjust: 100%;
+  scrollbar-width: none;
+  /* The wall holds its own place while it moves (wall.tsx). */
+  overflow-anchor: none;
+}
+
+a,
+button {
+  color: inherit;
+  font: inherit;
+  text-transform: inherit;
+  text-decoration: none;
+}
+
+:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+}
+
+/* The bar */
+
+.bar {
+  position: fixed;
+  z-index: 5;
+  inset: 0 0 auto;
+  display: flex;
+  justify-content: flex-end;
+  gap: 4px;
+  padding: 20px var(--edge);
+  pointer-events: none;
+}
+
+/* On the home page the links leave with the opening sentence: flat icons would vanish over the dark strips. */
+main:not([data-open]) .bar {
+  position: absolute;
+}
+
+/* Flat icons. Each is 36px to press, so the row is pulled out to line the drawings up with the edge. */
+.row {
+  display: flex;
+  margin: -8px;
+}
+
+.flat {
+  pointer-events: auto;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  cursor: pointer;
+  transition: color 160ms;
+}
+
+.flat:hover {
+  color: var(--say);
+}
+
+/* Every project by name. The dark block slides to the open one. */
+.switch {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--n), 1fr);
+  height: 34px;
+  border-radius: 7px;
+  background: rgb(240 241 242 / 0.86);
+  backdrop-filter: blur(14px);
+  pointer-events: auto;
+}
+
+.switch::before {
+  content: "";
+  position: absolute;
+  inset: 3px auto 3px 3px;
+  width: calc((100% - 6px) / var(--n));
+  border-radius: 5px;
+  background: var(--ink);
+  transform: translateX(calc(100% * var(--at)));
+  transition: transform var(--move);
+}
+
+.switch a {
+  position: relative;
+  display: grid;
+  place-items: center;
+  padding: 0 12px;
+  border-radius: 7px;
+  color: var(--soft);
+  font-size: 13px;
+  white-space: nowrap;
+  transition: color 200ms;
+}
+
+.switch a:hover {
+  color: var(--ink);
+}
+
+.switch a[aria-current] {
+  color: #fff;
+}
+
+.pill {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 34px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 7px;
+  background: rgb(240 241 242 / 0.86);
+  backdrop-filter: blur(14px);
+  font-size: 13px;
+  line-height: 16px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 160ms;
+}
+
+.pill.icon {
+  width: 34px;
+  padding: 0;
+  justify-content: center;
+}
+
+.pill:hover {
+  background: #fff;
+}
+
+/* The bar passes over white pages too, so it keeps an edge. */
+.switch,
+.bar .pill {
+  box-shadow: 0 0 0 1px rgb(19 20 22 / 0.08);
+}
+
+/* The one sentence */
+
+.say {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 20px;
+  min-height: clamp(320px, 40svh, 460px);
+  padding: 20px var(--edge) 40px;
+  animation: say 500ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Anything said large: the opening, the ending, what comes next. */
+.say h1,
+.big {
+  max-width: min(31em, 100% - 180px);
+  color: var(--say);
+  font-size: clamp(26px, 2.8vw, 44px);
+  font-weight: 500;
+  letter-spacing: -0.035em;
+  line-height: 1.04;
+  text-wrap: pretty;
+}
+
+main[data-open] .bar {
+  padding-block: 16px;
+}
+
+main[data-open] .say h1 {
+  max-width: min(22em, 100% - 420px);
+}
+
+.say .pill {
+  align-self: flex-start;
+}
+
+@keyframes say {
+  from {
+    opacity: 0;
+  }
+}
+
+/* The wall: every column is a page in full. Press one and it takes the width. */
+
+.wall {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--gap);
+  padding: 0 var(--edge);
+  transition: gap var(--move);
+  view-timeline: --wall block;
+}
+
+.project,
+.col {
+  min-width: 0;
+  flex: 1 1 0px;
+  transition:
+    flex-grow var(--move),
+    flex-basis var(--move),
+    margin var(--move),
+    opacity 300ms;
+}
+
+.project {
+  display: flex;
+  align-items: flex-start;
+}
+
+.col {
+  position: relative;
+  overflow: clip;
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+}
+
+[data-part="screens"] > .stack {
+  gap: var(--gap);
+}
+
+.tag {
+  display: flex;
+  flex-direction: column;
+  height: 50px;
+  overflow: hidden;
+  transition:
+    height var(--move),
+    opacity 200ms;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 18px;
+  white-space: nowrap;
+}
+
+.tag small {
+  overflow: hidden;
+  color: var(--soft);
+  font-size: inherit;
+  font-weight: 400;
+  text-overflow: ellipsis;
+}
+
+[data-part="screens"] {
+  flex: 0 0 0px;
+}
+
+main[data-open] .wall {
+  gap: 0;
+}
+
+main[data-open] .tag {
+  height: 0;
+  opacity: 0;
+}
+
+/* The landing page in full, and beside it the app, a screenful at a time. */
+[data-is="open"] > [data-part="landing"] {
+  flex-grow: 3;
+}
+
+[data-is="open"] > [data-part="screens"] {
+  flex: 2 1 0px;
+  margin-left: var(--gap);
+}
+
+/* Whatever is not being looked at folds away to nothing. */
+[data-is="shut"],
+[data-is="open"][data-side="screens"] > [data-part="landing"],
+[data-is="open"][data-side="landing"] > [data-part="screens"] {
+  flex: 0 0 0px;
+  height: 100svh;
+  margin-left: 0;
+  overflow: clip;
+  opacity: 0;
+}
+
+[data-is="open"][data-side="screens"] > [data-part="screens"] {
+  margin-left: 0;
+}
+
+[data-is="shut"] > .col > .stack {
+  width: 360px;
+}
+
+/* A page */
+
+.pane {
+  position: relative;
+  overflow: clip;
+  aspect-ratio: var(--wide);
+  border-radius: var(--round);
+  background: var(--bg);
+}
+
+.pane iframe {
+  position: absolute;
+  inset: 0 auto auto 0;
+  display: block;
+  border: 0;
+  opacity: 0;
+  transform: scale(var(--s, 0.24));
+  transform-origin: 0 0;
+  pointer-events: none;
+  transition: opacity 400ms;
+}
+
+.pane[data-ready] iframe {
+  opacity: 1;
+}
+
+.pane[data-live] iframe {
+  pointer-events: auto;
+}
+
+/* Scaled as a picture while it moves, drawn sharp again when it lands. */
+[data-moving] .pane iframe {
+  will-change: transform;
+}
+
+.hit {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  border-radius: inherit;
+  cursor: pointer;
+}
+
+.hit:focus-visible {
+  outline-offset: -4px;
+  outline-color: #2f7bff;
+  outline-width: 4px;
+}
+
+/* The end */
+
+.end {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: clamp(320px, 52svh, 560px);
+  padding: 120px var(--edge) var(--edge);
+}
+
+.big {
+  max-width: min(25em, 100%);
+  text-wrap: balance;
+}
+
+.next {
+  display: block;
+  padding: 120px var(--edge) 0;
+}
+
+.next .big {
+  display: flex;
+  align-items: center;
+  gap: 0.35em;
+  transition: color 200ms;
+}
+
+.next .big svg {
+  width: 0.9em;
+  height: 0.9em;
+  transition: transform 400ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.next:hover .big {
+  color: var(--ink);
+}
+
+.next:hover .big svg {
+  transform: translateX(0.2em);
+}
+
+/* The top of the next landing page, running off the bottom of the screen. */
+.peek {
+  display: block;
+  height: clamp(200px, 36svh, 380px);
+  margin-top: 28px;
+  overflow: clip;
+  border-radius: var(--round) var(--round) 0 0;
+}
+
+.peek .pane {
+  transition: transform 600ms cubic-bezier(0.22, 1, 0.36, 1);
+  transform: translateY(24px);
+}
+
+.next:hover .peek .pane {
+  transform: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Unrolls once, on arrival. */
+  [data-arriving] [data-part="landing"] > .stack {
+    animation: unroll 1400ms calc(var(--i) * 110ms) cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  }
+
+  @keyframes unroll {
+    from {
+      clip-path: inset(0 0 100% 0);
+    }
+    to {
+      clip-path: inset(0 0 0 0);
+    }
+  }
+
+  @supports (animation-timeline: view()) {
+    [data-is="home"],
+    [data-is="open"][data-side="both"] > .col {
+      animation: keep-up linear both;
+      animation-timeline: --wall;
+      animation-range: contain 0% contain 100%;
+    }
+
+    @keyframes keep-up {
+      to {
+        transform: translateY(var(--slack, 0px));
+      }
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --move: 0ms;
+  }
+
+  .say {
+    animation: none;
+  }
+}
+
+@media (max-width: 700px) {
+  :root {
+    --gap: 4px;
+    --edge: 12px;
+    --round: 6px;
+  }
+
+  .bar {
+    padding-block: 18px;
+  }
+
+  main[data-open] .bar {
+    padding-block: 12px;
+    justify-content: space-between;
+  }
+
+  .switch {
+    flex: 1;
+    max-width: 330px;
+  }
+
+  .switch a {
+    padding: 0 4px;
+  }
+
+  .say {
+    min-height: 340px;
+    padding: 60px var(--edge) 32px;
+  }
+
+  .say h1,
+  .big,
+  main[data-open] .say h1 {
+    max-width: none;
+  }
+
+  main[data-open] .say {
+    min-height: 260px;
+  }
+
+  .pane {
+    aspect-ratio: var(--phone);
+  }
+
+  .tag {
+    height: 32px;
+  }
+
+  .tag small {
+    display: none;
+  }
+
+  .end,
+  .next {
+    padding-top: 72px;
+  }
+}
