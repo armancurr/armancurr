@@ -1,11 +1,11 @@
 import type { Metadata, Viewport } from "next";
-import { Google_Sans } from "next/font/google";
+import { Inter } from "next/font/google";
 import type { ReactNode } from "react";
 import { me } from "@/me";
 import "./globals.css";
 
-// The Text cut: Google Sans Text is this font at its smallest optical size (pinned in globals.css).
-const sans = Google_Sans({ variable: "--sans", subsets: ["latin"], axes: ["opsz"] });
+// Set like Suisse Int’l (globals.css): the text cut at every size, pulled together when it is large.
+const sans = Inter({ variable: "--sans", subsets: ["latin"], axes: ["opsz"] });
 
 export const metadata: Metadata = {
   metadataBase: new URL(me.site),
