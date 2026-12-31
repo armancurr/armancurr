@@ -15,7 +15,7 @@ export const generateStaticParams = () => [
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const slug = (await params).path?.[0];
   const p = pieces().find((x) => x.slug === slug);
-  return p ? { title: `${p.name}, by ${me.name}`.toLowerCase(), description: p.line.toLowerCase() } : {};
+  return p ? { title: `${p.name}, ${me.title}`.toLowerCase(), description: p.line.toLowerCase() } : {};
 }
 
 export default async function Page({ params }: Props) {

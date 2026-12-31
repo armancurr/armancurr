@@ -2,7 +2,8 @@ import { IconBrandGithubFilled, IconBrandXFilled } from "@tabler/icons-react";
 
 /** Everything personal on the site is in this file. */
 export const me = {
-  name: "arman",
+  /** What the site is called: the browser tab and shared links. */
+  title: "arman’s projects",
   site: "https://armanpreview.vercel.app",
   /** The sentence at the top of the home page. */
   about:

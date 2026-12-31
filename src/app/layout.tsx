@@ -8,7 +8,7 @@ const sans = DM_Sans({ variable: "--sans", subsets: ["latin"] });
 
 export const metadata: Metadata = {
   metadataBase: new URL(me.site),
-  title: me.name,
+  title: me.title,
   description: me.about,
 };
 export const viewport: Viewport = { themeColor: "#dfe0e1" };
