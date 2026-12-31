@@ -7,7 +7,7 @@ import { Logo } from "@/logo";
 import { me } from "@/me";
 import { look, play, stop, type Look } from "./flip";
 import { glide, jump, rise, settle } from "./glide";
-import { slow } from "./net";
+import { scarce, slow } from "./net";
 import { Pane } from "./pane";
 
 /** What is open: nothing, a project, or one side of a project at full width. */
@@ -37,12 +37,13 @@ const lines = (text: string) =>
 
 export function Wall({ pieces, start }: { pieces: Piece[]; start: string[] }) {
   const [at, setAt] = useState<At>(() => read(start));
-  // The strips rise once, and only for somebody who arrives on the home page.
-  const [arriving, setArriving] = useState(!start.length);
+  // Each page rises once, as soon as its first picture is there.
+  const [arriving, setArriving] = useState(true);
   const wall = useRef<HTMLDivElement>(null);
   const move = useRef<{ before: Look; hold: Anchor | "top"; way: number } | null>(null);
-  // What is not on screen yet waits until everything on it is there. On a slow connection it waits until it is needed.
-  const [idle, setIdle] = useState(false);
+  // What is not on screen yet waits until everything on it is there: first the rest of the wall, and with a good
+  // connection the app pages too.
+  const [idle, setIdle] = useState<"no" | "wall" | "all">("no");
   const [roomy, setRoomy] = useState(false);
   const spot = pieces.findIndex((p) => p.slug === at.slug);
   const open = pieces[spot];
@@ -53,14 +54,14 @@ export function Wall({ pieces, start }: { pieces: Piece[]; start: string[] }) {
   useEffect(() => setRoomy(matchMedia("(min-width: 701px)").matches), []);
 
   useEffect(() => {
-    const t = setTimeout(() => setArriving(false), 2200);
+    const t = setTimeout(() => setArriving(false), 6000);
     return () => clearTimeout(t);
   }, []);
 
   useEffect(() => {
     let t = 0;
     const wait = () => {
-      t = window.setTimeout(() => setIdle(!slow()), 1200);
+      t = window.setTimeout(() => setIdle(scarce() ? "no" : slow() ? "wall" : "all"), 1200);
     };
     if (document.readyState === "complete") wait();
     else addEventListener("load", wait, { once: true });
@@ -254,7 +255,7 @@ export function Wall({ pieces, start }: { pieces: Piece[]; start: string[] }) {
                     part="landing"
                     stage={big ? "full" : is ? "project" : "wall"}
                     live={big}
-                    load={idle && !open ? "now" : "near"}
+                    load={is ? "near" : idle !== "no" ? "now" : open ? "no" : "near"}
                     onKey={key}
                   >
                     {!big && (
@@ -282,7 +283,7 @@ export function Wall({ pieces, start }: { pieces: Piece[]; start: string[] }) {
                         part="screen"
                         stage={large ? "full" : "project"}
                         live={large}
-                        load={is ? "near" : idle && roomy ? "now" : "no"}
+                        load={is ? "near" : idle === "all" && roomy ? "now" : "no"}
                         onKey={key}
                       >
                         {!large && <a className="hit" href={href(at)} onClick={press(at, id)} aria-label={`${p.name}, ${s.label}, larger`} />}

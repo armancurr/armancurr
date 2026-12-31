@@ -2,14 +2,14 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { projects, type Project } from "./projects";
 
-/** One page as pictures: slices of `tile` pixels, each in several widths. `tiny` is the whole page in a few pixels. */
-export type Strip = { base: string; w: number; h: number; bg: string; tile: number; widths: number[]; tiny: string };
+/** One page as pictures: slices of `tile` pixels, each in several widths. */
+export type Strip = { base: string; w: number; h: number; bg: string; tile: number; widths: number[] };
 /** A frozen page: as a computer sees it, and as a phone does. `src` is the page itself, for full size on a computer. */
 export type Frame = { id: string; label: string; src: string; wide: Strip; phone: Strip };
 export type Piece = Omit<Project, "screens"> & { landing: Frame; screens: Frame[] };
 
 type Size = { w: number; h: number; bg: string };
-type Pictures = { v: string; h: number; tile: number; widths: number[]; tiny: string };
+type Pictures = { v: string; h: number; tile: number; widths: number[] };
 
 /** Joins the project list with what the freezer and the slicer wrote down. Runs at build time. */
 export function pieces(): Piece[] {

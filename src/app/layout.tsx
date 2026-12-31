@@ -13,10 +13,16 @@ export const metadata: Metadata = {
 };
 export const viewport: Viewport = { themeColor: "#ffffff" };
 
+/** Marks every picture that has arrived, from the first moment on: before the rest of the site is there to do it. */
+const ARRIVED = `document.documentElement.dataset.js="";document.addEventListener("load",function(e){if(e.target.tagName=="IMG")e.target.dataset.in=""},true)`;
+
 export default function Layout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className={sans.variable}>
-      <body>{children}</body>
+    <html lang="en" className={sans.variable} suppressHydrationWarning>
+      <body>
+        <script dangerouslySetInnerHTML={{ __html: ARRIVED }} />
+        {children}
+      </body>
     </html>
   );
 }

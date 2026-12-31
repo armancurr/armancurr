@@ -4,25 +4,14 @@ import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, 
 import type { Frame, Strip } from "@/frames";
 import { handOver } from "./glide";
 import { scarce, slow } from "./net";
+import { PHONE, sizes, slices, srcSet, type Kind, type Part, type Stage } from "./picture";
 
-const PHONE = "(max-width: 700px)";
+const ORDER: Stage[] = ["wall", "project", "full"];
+
 /** A computer: room, a mouse, and the memory for a real page. */
 const DESK = "(min-width: 701px) and (pointer: fine)";
 /** A move, and a little rest after it. */
 const REST = 650;
-
-/** How large a page is shown: on the wall, in its project, or at full size. */
-export type Stage = "wall" | "project" | "full";
-const ORDER: Stage[] = ["wall", "project", "full"];
-
-/** The width a page gets (globals.css), so the browser can take the smallest picture that is still sharp. */
-const WIDTH = {
-  phone: { wall: "25vw - 9px", landing: "60vw - 17px", screen: "40vw - 11px", full: "100vw - 24px" },
-  wide: { wall: "25vw - 16px", landing: "60vw - 29px", screen: "40vw - 19px", full: "100vw - 40px" },
-};
-type Part = "landing" | "screen";
-const sizes = (kind: "phone" | "wide", part: Part, stage: Stage, thin: boolean) =>
-  `calc((${WIDTH[kind][stage === "project" ? part : stage]})${thin ? " * 0.45" : ""})`;
 
 const watch = (query: string) => (tell: () => void) => {
   const m = matchMedia(query);
@@ -51,7 +40,7 @@ export function Pane({
   stage: Stage;
   /** At full size on a computer the page itself comes in over its picture, and answers to the pointer. */
   live: boolean;
-  /** "no": only the few pixels it starts with. "near": when it comes close to the screen. "now": all of it, last in line. */
+  /** "no": only its colour. "near": when it comes close to the screen. "now": all of it, last in line. */
   load?: "no" | "near" | "now";
   onKey: (e: KeyboardEvent) => void;
   children?: ReactNode;
@@ -67,6 +56,10 @@ export function Pane({
     const t = setTimeout(() => setKept(stage), REST * 1.5);
     return () => clearTimeout(t);
   }, [stage]);
+
+  // What has been asked for stays, so a page can leave the screen in one piece.
+  const [asked, setAsked] = useState(load);
+  if (load !== asked && load !== "no") setAsked(load);
 
   // A page grows with the picture it already has, until a sharper one is in. Without the data for that, it stays with it.
   const first = useRef(stage);
@@ -99,23 +92,23 @@ export function Pane({
         } as CSSProperties
       }
     >
-      {phone !== true && <Slices kind="wide" strip={frame.wide} load={load} sizes={sizes("wide", part, kept, thin)} />}
-      {phone !== false && <Slices kind="phone" strip={frame.phone} load={load} sizes={sizes("phone", part, kept, thin)} />}
+      {phone !== true && <Slices kind="wide" strip={frame.wide} load={asked} sizes={sizes("wide", part, kept, thin)} />}
+      {phone !== false && <Slices kind="phone" strip={frame.phone} load={asked} sizes={sizes("phone", part, kept, thin)} />}
       {real && !phone && (live || stage === "project") && <Page frame={frame} live={live} onKey={onKey} />}
       {children}
     </div>
   );
 }
 
-function Slices({ kind, strip, load, sizes }: { kind: "wide" | "phone"; strip: Strip; load: "no" | "near" | "now"; sizes: string }) {
-  const { base, h, tile, widths, tiny } = strip;
-  const set = (i: number, type: string) => widths.map((w) => `${base}.${i}.${w}.${type} ${w}w`).join(", ");
+/** The page as a stack of pictures. Each fades in once it is there (layout.tsx, globals.css). */
+function Slices({ kind, strip, load, sizes }: { kind: Kind; strip: Strip; load: "no" | "near" | "now"; sizes: string }) {
+  const { base, h, tile, widths } = strip;
   return (
-    <div className="slices" data-for={kind} style={{ backgroundImage: `url(data:image/webp;base64,${tiny})` }} aria-hidden="true">
+    <div className="slices" data-for={kind} aria-hidden="true">
       {load !== "no" &&
-        Array.from({ length: Math.ceil(h / tile) }, (_, i) => (
+        Array.from({ length: slices(strip) }, (_, i) => (
           <picture key={i}>
-            <source type="image/avif" srcSet={set(i, "avif")} sizes={sizes} />
+            <source type="image/avif" srcSet={srcSet(strip, i, "avif")} sizes={sizes} />
             <img
               alt=""
               loading={load === "now" ? "eager" : "lazy"}
@@ -123,10 +116,12 @@ function Slices({ kind, strip, load, sizes }: { kind: "wide" | "phone"; strip: S
               fetchPriority={load === "now" ? "low" : "auto"}
               draggable={false}
               sizes={sizes}
-              srcSet={set(i, "webp")}
+              srcSet={srcSet(strip, i, "webp")}
               src={`${base}.${i}.${widths[0]}.webp`}
               // Half a pixel over the next one, so no line shows between two slices.
               style={{ top: `${((i * tile) / h) * 100}%`, height: `calc(${(Math.min(tile, h - i * tile) / h) * 100}% + 0.5px)` }}
+              // It may be marked as loaded before React gets here.
+              suppressHydrationWarning
             />
           </picture>
         ))}

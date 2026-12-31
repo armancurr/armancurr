@@ -285,11 +285,10 @@ main[data-open] .tag {
   pointer-events: none;
 }
 
-/* The page as a stack of pictures, over a few blurred pixels of itself. */
+/* The page as a stack of pictures. */
 .slices {
   position: absolute;
   inset: 0;
-  background-size: 100% 100%;
 }
 
 .slices[data-for="phone"] {
@@ -301,6 +300,16 @@ main[data-open] .tag {
   left: 0;
   width: 100%;
   -webkit-touch-callout: none;
+}
+
+/* Never half a picture: it fades in when all of it is there. */
+[data-js] .slices img {
+  opacity: 0;
+  transition: opacity 260ms;
+}
+
+[data-js] .slices img[data-in] {
+  opacity: 1;
 }
 
 .pane iframe {
@@ -407,8 +416,12 @@ main[data-open] .tag {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  /* Rises once, on arrival. */
-  [data-arriving] [data-part="landing"] > .stack {
+  /* On arrival a page waits for its first picture and rises with it, so there is never an empty one. */
+  [data-js] [data-arriving] .wall .pane:not(:has(img[data-in])) {
+    opacity: 0;
+  }
+
+  [data-js] [data-arriving] .wall .pane:has(img[data-in]) {
     animation: rise 700ms calc(var(--i) * 70ms) cubic-bezier(0.22, 1, 0.36, 1) backwards;
   }
 
