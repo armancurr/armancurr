@@ -30,7 +30,7 @@ export const projects: Project[] = [
     slug: "corvine",
     name: "Corvine",
     short: "Trading bots without code",
-    line: "Connect a few steps and Corvine turns them into a trading bot, no code needed. It checks every new coin on pump.fun, buys what passes your rules and sells when you told it to.",
+    line: "Connect a few steps and Corvine turns them into a trading bot, no code. It checks every new coin on pump.fun, buys what fits your rules and sells when you said to.",
     url: "https://corvine.trade",
     screens: [
       { id: "editor", label: "Flow editor" },
