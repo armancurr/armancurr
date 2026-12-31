@@ -23,7 +23,7 @@ html {
   background: var(--ground);
   color: var(--ink);
   text-transform: lowercase;
-  font-family: var(--text), system-ui, sans-serif;
+  font-family: var(--plex), system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
   -webkit-text-size-adjust: 100%;
   scrollbar-width: none;
@@ -121,11 +121,10 @@ button {
   /* As wide as the first three of the four columns. */
   max-width: min((100% - 3 * var(--gap)) * 3 / 4 + 2 * var(--gap), 100% - 240px);
   color: var(--say);
-  font-family: var(--headline), system-ui, sans-serif;
   font-size: clamp(26px, 2.8vw, 44px);
   font-weight: 500;
-  letter-spacing: -0.035em;
-  line-height: 1.04;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
   text-wrap: pretty;
 }
 

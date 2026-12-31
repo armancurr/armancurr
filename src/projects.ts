@@ -16,7 +16,7 @@ export const projects: Project[] = [
     slug: "dyor",
     name: "Dyor",
     short: "Due diligence for memecoins",
-    line: "Dyor checks a memecoin’s story, product and launch, and shows the evidence for every finding.",
+    line: "Paste a memecoin, an X post or a website. Dyor checks whether the story is true, who bought at launch and what the code does, and shows proof for everything it finds.",
     url: "https://www.dyor.trading",
     screens: [
       { id: "check", label: "A finished check" },
@@ -30,7 +30,7 @@ export const projects: Project[] = [
     slug: "corvine",
     name: "Corvine",
     short: "Trading bots without code",
-    line: "Corvine is a canvas where you connect a few steps and get a memecoin trading bot.",
+    line: "Connect a few steps and Corvine turns them into a trading bot, no code needed. It checks every new coin on pump.fun, buys what passes your rules and sells when you told it to.",
     url: "https://corvine.trade",
     screens: [
       { id: "editor", label: "Flow editor" },
@@ -44,7 +44,7 @@ export const projects: Project[] = [
     slug: "bankd",
     name: "Bankd",
     short: "A prop firm for memecoin traders",
-    line: "Bankd funds traders who can prove themselves on a simulated account, and pays them in SOL.",
+    line: "Trade with practice money at real prices. Pass two stages without losing too much and Bankd gives you up to $25,000 to trade. You keep up to 85% of the profit, paid in SOL.",
     url: "https://www.bankd.fun",
     screens: [
       { id: "trade", label: "Terminal" },
@@ -58,7 +58,7 @@ export const projects: Project[] = [
     slug: "rattlepawn",
     name: "Rattlepawn",
     short: "A pawn shop for memecoins",
-    line: "Rattlepawn lets you borrow SOL against a memecoin bag without selling it.",
+    line: "Lock up your memecoins and borrow SOL from another trader instead of selling. You set the terms, and a price crash can’t take your coins. Pay back on time and you get them back.",
     url: "https://www.rattlepawn.fun",
     screens: [
       { id: "market", label: "Market" },
