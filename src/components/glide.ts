@@ -1,9 +1,9 @@
-import Lenis from "lenis";
+import type Lenis from "lenis";
 
 /**
  * The scroll has weight: the wheel sets where to go, and the page eases there. While it moves, neighbouring columns
- * trail it by different amounts and catch up when it stops. Touch keeps the phone's own scroll, and people who ask
- * for less motion get the plain one.
+ * trail it by different amounts and catch up when it stops. Only for a mouse: a phone keeps its own scroll and never
+ * loads any of this, and people who ask for less motion get the plain one.
  */
 
 let lenis: Lenis | null = null;
@@ -23,8 +23,20 @@ export function settle(ms = 0) {
 }
 
 export function glide() {
-  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return () => {};
-  const l = new Lenis({ lerp: 0.075, autoRaf: true, smoothKeyboard: true });
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches || !matchMedia("(pointer: fine)").matches) return;
+  let gone = false;
+  let end = () => {};
+  import("lenis").then(({ default: Weighted }) => {
+    if (!gone) end = start(Weighted);
+  });
+  return () => {
+    gone = true;
+    end();
+  };
+}
+
+function start(Weighted: typeof Lenis) {
+  const l = new Weighted({ lerp: 0.075, autoRaf: true, smoothKeyboard: true });
   lenis = l;
   let raf = 0;
   let trail = 0;
@@ -66,7 +78,7 @@ export function jump(y: number) {
 
 export function rise() {
   if (lenis) lenis.scrollTo(0, { duration: 1.6, easing: (t) => 1 - (1 - t) ** 4 });
-  else scrollTo({ top: 0 });
+  else scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
 }
 
 /** A page at full size gets the wheel itself. Unless something in it can scroll, hand the wheel back. */

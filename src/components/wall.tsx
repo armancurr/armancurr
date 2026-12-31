@@ -7,6 +7,7 @@ import { Logo } from "@/logo";
 import { me } from "@/me";
 import { look, play, stop, type Look } from "./flip";
 import { glide, jump, rise, settle } from "./glide";
+import { slow } from "./net";
 import { Pane } from "./pane";
 
 /** What is open: nothing, a project, or one side of a project at full width. */
@@ -40,15 +41,16 @@ export function Wall({ pieces, start }: { pieces: Piece[]; start: string[] }) {
   const [arriving, setArriving] = useState(!start.length);
   const wall = useRef<HTMLDivElement>(null);
   const move = useRef<{ before: Look; hold: Anchor | "top"; way: number } | null>(null);
-  // Loading a page costs a few frames, so app pages never load during a move: they come one by one while nothing
-  // is happening, or right after the move that needs them.
-  const [fetched, setFetched] = useState(0);
-  const [settled, setSettled] = useState(at.slug);
+  // What is not on screen yet waits until everything on it is there. On a slow connection it waits until it is needed.
+  const [idle, setIdle] = useState(false);
+  const [roomy, setRoomy] = useState(false);
   const spot = pieces.findIndex((p) => p.slug === at.slug);
   const open = pieces[spot];
   const next = open && pieces[(spot + 1) % pieces.length];
 
   useEffect(glide, []);
+  // On a computer the app pages are ready before a project is opened. A phone gets them when it opens one.
+  useEffect(() => setRoomy(matchMedia("(min-width: 701px)").matches), []);
 
   useEffect(() => {
     const t = setTimeout(() => setArriving(false), 2200);
@@ -56,17 +58,17 @@ export function Wall({ pieces, start }: { pieces: Piece[]; start: string[] }) {
   }, []);
 
   useEffect(() => {
-    const t = setTimeout(() => setSettled(at.slug), 560);
-    return () => clearTimeout(t);
-  }, [at.slug]);
-
-  const total = pieces.reduce((n, p) => n + p.screens.length, 0);
-  useEffect(() => {
-    // Phones have less memory to spare, so there a project loads when it is opened.
-    if (fetched >= total || matchMedia("(max-width: 700px)").matches) return;
-    const t = setTimeout(() => setFetched((n) => n + 1), fetched ? 260 : 2600);
-    return () => clearTimeout(t);
-  }, [at, fetched, total]);
+    let t = 0;
+    const wait = () => {
+      t = window.setTimeout(() => setIdle(!slow()), 1200);
+    };
+    if (document.readyState === "complete") wait();
+    else addEventListener("load", wait, { once: true });
+    return () => {
+      removeEventListener("load", wait);
+      clearTimeout(t);
+    };
+  }, []);
 
   const go = useCallback(
     (to: At, hold: Anchor | "top" = "top", push = true) => {
@@ -104,7 +106,10 @@ export function Wall({ pieces, start }: { pieces: Piece[]; start: string[] }) {
         const cols = [...row.querySelectorAll<HTMLElement>(":scope > [data-col]")];
         const tall = cols.map((c) => (c.firstElementChild as HTMLElement).offsetHeight);
         const most = Math.max(...tall);
-        cols.forEach((c, i) => c.style.setProperty("--slack", `${most - tall[i]}px`));
+        cols.forEach((c, i) => {
+          c.style.setProperty("--slack", `${most - tall[i]}px`);
+          c.style.setProperty("--tall", `${tall[i]}px`);
+        });
       }
     };
     measure();
@@ -225,7 +230,6 @@ export function Wall({ pieces, start }: { pieces: Piece[]; start: string[] }) {
         {pieces.map((p, i) => {
           const is = p === open;
           const landing = `${p.slug}-landing`;
-          const first = pieces.slice(0, i).reduce((n, x) => n + x.screens.length, 0);
           const big = is && side === "landing";
           const to = is ? { slug: p.slug, frame: "landing" } : { slug: p.slug };
           return (
@@ -244,7 +248,15 @@ export function Wall({ pieces, start }: { pieces: Piece[]; start: string[] }) {
                     <span>{p.name}</span>
                     <small>{p.short}</small>
                   </h2>
-                  <Pane id={landing} frame={p.landing} live={big} onKey={key} eager>
+                  <Pane
+                    id={landing}
+                    frame={p.landing}
+                    part="landing"
+                    stage={big ? "full" : is ? "project" : "wall"}
+                    live={big}
+                    load={idle && !open ? "now" : "near"}
+                    onKey={key}
+                  >
                     {!big && (
                       <a
                         className="hit"
@@ -258,12 +270,21 @@ export function Wall({ pieces, start }: { pieces: Piece[]; start: string[] }) {
               </div>
               <div className="col" data-col data-part="screens" inert={!is || side === "landing"}>
                 <div className="stack">
-                  {p.screens.map((s, n) => {
+                  {p.screens.map((s) => {
                     const id = `${p.slug}-${s.id}`;
                     const large = is && side === "screens";
                     const at = { slug: p.slug, frame: s.id };
                     return (
-                      <Pane key={s.id} id={id} frame={s} live={large} onKey={key} show={settled === p.slug} eager={settled === p.slug || first + n < fetched} crop>
+                      <Pane
+                        key={s.id}
+                        id={id}
+                        frame={s}
+                        part="screen"
+                        stage={large ? "full" : "project"}
+                        live={large}
+                        load={is ? "near" : idle && roomy ? "now" : "no"}
+                        onKey={key}
+                      >
                         {!large && <a className="hit" href={href(at)} onClick={press(at, id)} aria-label={`${p.name}, ${s.label}, larger`} />}
                       </Pane>
                     );
@@ -282,7 +303,7 @@ export function Wall({ pieces, start }: { pieces: Piece[]; start: string[] }) {
             <IconArrowDownRight aria-hidden="true" />
           </span>
           <span className="peek" style={{ "--fade": next.landing.wide.bg } as CSSProperties}>
-            <Pane id="next-peek" frame={next.landing} live={false} onKey={key} />
+            <Pane id="next-peek" frame={next.landing} part="landing" stage="full" live={false} onKey={key} />
           </span>
         </a>
       ) : (

@@ -19,6 +19,12 @@ main {
   overflow-x: clip;
 }
 
+@supports not (overflow: clip) {
+  html {
+    overflow-x: hidden;
+  }
+}
+
 html {
   background: var(--ground);
   color: var(--ink);
@@ -249,14 +255,42 @@ main[data-open] .tag {
   visibility: hidden;
 }
 
+/* Older browsers cannot tie a column to the scroll. There a shorter one stops at its end and waits for the others. */
+@supports not (animation-timeline: view()) {
+  [data-is="home"],
+  [data-is="open"][data-side="both"] > .col {
+    position: sticky;
+    top: min(0px, calc(100vh - var(--tall, 99999px)));
+  }
+}
+
 /* A page */
 
 .pane {
   position: relative;
+  overflow: hidden;
   overflow: clip;
   aspect-ratio: var(--wide);
   border-radius: var(--round);
   background: var(--bg);
+}
+
+/* The page as a stack of pictures, over a few blurred pixels of itself. */
+.slices {
+  position: absolute;
+  inset: 0;
+  background-size: 100% 100%;
+}
+
+.slices[data-for="phone"] {
+  display: none;
+}
+
+.slices img {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  -webkit-touch-callout: none;
 }
 
 .pane iframe {
@@ -268,10 +302,10 @@ main[data-open] .tag {
   transform: scale(var(--s, 0.24));
   transform-origin: 0 0;
   pointer-events: none;
-  transition: opacity 400ms;
+  transition: opacity 300ms;
 }
 
-.pane[data-ready] iframe {
+.pane iframe[data-ready] {
   opacity: 1;
 }
 
@@ -335,6 +369,7 @@ main[data-open] .tag {
   height: clamp(200px, 36svh, 380px);
   margin-top: 28px;
   position: relative;
+  overflow: hidden;
   overflow: clip;
   border-radius: var(--round) var(--round) 0 0;
 }
@@ -345,14 +380,20 @@ main[data-open] .tag {
   position: absolute;
   z-index: 3;
   inset: 25% 0 0;
-  background: linear-gradient(
-    to top,
-    var(--fade),
-    color-mix(in srgb, var(--fade) 86%, transparent) 22%,
-    color-mix(in srgb, var(--fade) 50%, transparent) 50%,
-    color-mix(in srgb, var(--fade) 16%, transparent) 76%,
-    transparent
-  );
+  background: linear-gradient(to top, var(--fade), transparent);
+}
+
+@supports (color: color-mix(in srgb, red, blue)) {
+  .peek::after {
+    background: linear-gradient(
+      to top,
+      var(--fade),
+      color-mix(in srgb, var(--fade) 86%, transparent) 22%,
+      color-mix(in srgb, var(--fade) 50%, transparent) 50%,
+      color-mix(in srgb, var(--fade) 16%, transparent) 76%,
+      transparent
+    );
+  }
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -423,6 +464,14 @@ main[data-open] .tag {
 
   .pane {
     aspect-ratio: var(--phone);
+  }
+
+  .slices[data-for="wide"] {
+    display: none;
+  }
+
+  .slices[data-for="phone"] {
+    display: block;
   }
 
   .tag {
