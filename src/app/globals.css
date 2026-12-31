@@ -1,9 +1,8 @@
 :root {
   --ground: #dfe0e1;
-  --ink: #131416;
-  --soft: #5f6266;
-  /* The big sentence: quiet, so the work is the loudest thing here. */
-  --say: #7b7e83;
+  /* All text is black. Grey only answers the pointer. */
+  --ink: #000;
+  --hover: #6f7277;
   --gap: 8px;
   --edge: 20px;
   --round: 8px;
@@ -95,7 +94,7 @@ button {
 }
 
 .flat:hover {
-  color: var(--say);
+  color: var(--hover);
 }
 
 .pill {
@@ -135,10 +134,9 @@ button {
 .big {
   /* About three quarters of the page, and the same line breaks at every size. */
   max-width: min(26em, 100%);
-  color: var(--say);
   font-size: clamp(30px, 3.2vw, 54px);
   font-family: var(--serif), Georgia, serif;
-  font-weight: 500;
+  font-weight: 400;
   letter-spacing: -0.022em;
   line-height: 1.08;
   text-wrap: pretty;
@@ -149,14 +147,13 @@ button {
   /* Room for a finger, without moving the words. */
   margin: -12px;
   padding: 12px;
-  color: var(--soft);
   font-size: 13px;
   line-height: 16px;
   transition: color 160ms;
 }
 
 .back:hover {
-  color: var(--ink);
+  color: var(--hover);
 }
 
 @keyframes say {
@@ -209,7 +206,6 @@ button {
 
 .tag small {
   overflow: hidden;
-  color: var(--soft);
   font-size: inherit;
   font-weight: 500;
   text-overflow: ellipsis;
@@ -323,7 +319,7 @@ main[data-open] .tag {
 }
 
 .next:hover .big {
-  color: var(--ink);
+  color: var(--hover);
 }
 
 /* The top of the next landing page, running off the bottom of the screen. */
