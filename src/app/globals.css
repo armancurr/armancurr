@@ -23,9 +23,8 @@ html {
   color: var(--ink);
   text-transform: lowercase;
   font-family: var(--sans), system-ui, sans-serif;
-  font-variation-settings: "opsz" 14;
   font-weight: 500;
-  letter-spacing: -0.015em;
+  letter-spacing: -0.005em;
   -webkit-font-smoothing: antialiased;
   -webkit-text-size-adjust: 100%;
   scrollbar-width: none;
@@ -134,11 +133,10 @@ button {
 .big {
   /* About three quarters of the page, and the same line breaks at every size. */
   max-width: min(26em, 100%);
-  font-size: clamp(30px, 3.2vw, 54px);
-  font-family: var(--serif), Georgia, serif;
-  font-weight: 400;
-  letter-spacing: -0.022em;
-  line-height: 1.08;
+  font-size: clamp(29px, 3.05vw, 52px);
+  font-weight: 500;
+  letter-spacing: -0.035em;
+  line-height: 1.06;
   text-wrap: pretty;
 }
 
@@ -407,7 +405,7 @@ main[data-open] .tag {
   .say h1,
   .big {
     max-width: none;
-    font-size: 30px;
+    font-size: 29px;
   }
 
   main[data-open] .say {
