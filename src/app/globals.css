@@ -46,8 +46,9 @@ button {
 
 /* The bar */
 
+/* It leaves with the opening sentence, so nothing covers the pages. */
 .bar {
-  position: fixed;
+  position: absolute;
   z-index: 5;
   inset: 0 0 auto;
   display: flex;
@@ -55,11 +56,6 @@ button {
   gap: 4px;
   padding: 20px var(--edge);
   pointer-events: none;
-}
-
-/* On the home page the links leave with the opening sentence: flat icons would vanish over the dark strips. */
-main:not([data-open]) .bar {
-  position: absolute;
 }
 
 /* Flat icons. Each is 36px to press, so the row is pulled out to line the drawings up with the edge. */
@@ -86,30 +82,6 @@ main:not([data-open]) .bar {
   color: var(--say);
 }
 
-/* On a project the icons float over black pages and white ones. White, subtracted from what is behind, is always seen. */
-main[data-open] .bar {
-  gap: 24px;
-  mix-blend-mode: difference;
-}
-
-.bar > .flat {
-  margin: -8px;
-}
-
-main[data-open] .bar .flat {
-  color: #fff;
-}
-
-.switch .flat {
-  opacity: 0.42;
-  transition: opacity 200ms;
-}
-
-.switch .flat:hover,
-.switch .flat[aria-current] {
-  opacity: 1;
-}
-
 .pill {
   pointer-events: auto;
   display: flex;
@@ -120,18 +92,11 @@ main[data-open] .bar .flat {
   border: 0;
   border-radius: 7px;
   background: rgb(240 241 242 / 0.86);
-  backdrop-filter: blur(14px);
   font-size: 13px;
   line-height: 16px;
   white-space: nowrap;
   cursor: pointer;
   transition: background 160ms;
-}
-
-.pill.icon {
-  width: 34px;
-  padding: 0;
-  justify-content: center;
 }
 
 .pill:hover {
@@ -164,10 +129,19 @@ main[data-open] .bar .flat {
   text-wrap: pretty;
 }
 
-
-
-.say .pill {
+.back {
   align-self: flex-start;
+  /* Room for a finger, without moving the words. */
+  margin: -12px;
+  padding: 12px;
+  color: var(--soft);
+  font-size: 13px;
+  line-height: 16px;
+  transition: color 160ms;
+}
+
+.back:hover {
+  color: var(--ink);
 }
 
 @keyframes say {
@@ -327,15 +301,10 @@ main[data-open] .tag {
 .next .big svg {
   width: 0.9em;
   height: 0.9em;
-  transition: transform 400ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .next:hover .big {
   color: var(--ink);
-}
-
-.next:hover .big svg {
-  transform: translateX(0.2em);
 }
 
 /* The top of the next landing page, running off the bottom of the screen. */
@@ -362,15 +331,6 @@ main[data-open] .tag {
     color-mix(in srgb, var(--fade) 16%, transparent) 76%,
     transparent
   );
-}
-
-.peek .pane {
-  transition: transform 600ms cubic-bezier(0.22, 1, 0.36, 1);
-  transform: translateY(24px);
-}
-
-.next:hover .peek .pane {
-  transform: none;
 }
 
 @media (prefers-reduced-motion: no-preference) {

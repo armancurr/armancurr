@@ -20,7 +20,7 @@ export const projects: Project[] = [
     url: "https://www.dyor.trading",
     screens: [
       { id: "check", label: "A finished check" },
-      { id: "callers", label: "Callers" },
+      { id: "home", label: "Check" },
       { id: "launched", label: "Launched" },
       { id: "scout", label: "Scout" },
       { id: "research", label: "Research" },

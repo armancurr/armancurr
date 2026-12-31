@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type { Frame } from "@/frames";
+import { handOver } from "./glide";
 
 const PHONE = "(max-width: 700px)";
 /** How much of a page a preview shows, in the page's own pixels. Pages that fill the window are captured at this height. */
@@ -90,12 +91,16 @@ export function Pane({
     return () => cancelAnimationFrame(raf);
   }, [src]);
 
-  // Escape and the arrows still work after a press inside the page.
+  // Escape, the arrows and the wheel still work inside the page.
   useEffect(() => {
     const w = ready ? page.current?.contentWindow : null;
     if (!live || !w) return;
     w.addEventListener("keydown", onKey);
-    return () => w.removeEventListener("keydown", onKey);
+    w.addEventListener("wheel", handOver, { passive: false });
+    return () => {
+      w.removeEventListener("keydown", onKey);
+      w.removeEventListener("wheel", handOver);
+    };
   }, [live, ready, onKey]);
 
   return (

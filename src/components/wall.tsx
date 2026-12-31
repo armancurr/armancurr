@@ -1,11 +1,11 @@
 "use client";
 
-import { IconArrowRight, IconArrowUp, IconArrowUpRight, IconX } from "@tabler/icons-react";
+import { IconArrowDownRight, IconArrowUp, IconArrowUpRight } from "@tabler/icons-react";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent } from "react";
 import type { Piece } from "@/frames";
 import { me } from "@/me";
 import { look, play, stop, type Look } from "./flip";
-import { marks } from "./marks";
+import { glide, jump, rise, settle } from "./glide";
 import { Pane } from "./pane";
 
 /** What is open: nothing, a project, or one side of a project at full width. */
@@ -16,6 +16,14 @@ const href = ({ slug, frame }: At) => `/${[slug, frame].filter(Boolean).join("/"
 const useIsoLayout = typeof window === "undefined" ? useEffect : useLayoutEffect;
 /** A point on a frame that should stay under the pointer while everything around it changes size. */
 type Anchor = { id: string; at: number; y: number };
+
+/** What is in the middle of the screen, to keep looking at it from further away. */
+const middle = (): Anchor | "top" => {
+  const y = innerHeight / 2;
+  const panes = [...document.querySelectorAll<HTMLElement>("[data-live]")].map((el) => ({ el, box: el.getBoundingClientRect() }));
+  const hit = panes.find(({ box }) => box.top <= y && box.bottom >= y);
+  return hit && scrollY > 200 ? { id: hit.el.id, at: (y - hit.box.top) / hit.box.height, y } : "top";
+};
 
 export function Wall({ pieces, start }: { pieces: Piece[]; start: string[] }) {
   const [at, setAt] = useState<At>(() => read(start));
@@ -30,6 +38,8 @@ export function Wall({ pieces, start }: { pieces: Piece[]; start: string[] }) {
   const spot = pieces.findIndex((p) => p.slug === at.slug);
   const open = pieces[spot];
   const next = open && pieces[(spot + 1) % pieces.length];
+
+  useEffect(glide, []);
 
   useEffect(() => {
     const t = setTimeout(() => setArriving(false), 2200);
@@ -52,6 +62,7 @@ export function Wall({ pieces, start }: { pieces: Piece[]; start: string[] }) {
   const go = useCallback(
     (to: At, hold: Anchor | "top" = "top", push = true) => {
       const before = look();
+      settle(700);
       const from = pieces.findIndex((p) => p.slug === at.slug);
       const way = pieces.findIndex((p) => p.slug === to.slug) - from;
       // What peeks up at the end of a project is the next one, so it grows into it.
@@ -67,10 +78,13 @@ export function Wall({ pieces, start }: { pieces: Piece[]; start: string[] }) {
 
   useEffect(() => {
     history.scrollRestoration = "manual";
-    const back = () => go(read(location.pathname.split("/").filter(Boolean)), "top", false);
+    const back = () => {
+      const to = read(location.pathname.split("/").filter(Boolean));
+      go(to, at.frame && to.slug === at.slug && !to.frame ? middle() : "top", false);
+    };
     addEventListener("popstate", back);
     return () => removeEventListener("popstate", back);
-  }, [go]);
+  }, [at, go]);
 
   // Shorter columns travel slower, so all of them end together.
   useIsoLayout(() => {
@@ -109,26 +123,21 @@ export function Wall({ pieces, start }: { pieces: Piece[]; start: string[] }) {
     };
     const done = () => Math.min(1, Math.max(0, (scrollY - top) / range));
     const held = m.hold === "top" ? null : document.getElementById(m.hold.id);
-    if (m.hold === "top" || !held) scrollTo({ top: 0, behavior: "instant" });
+    if (m.hold === "top" || !held) jump(0);
     else {
       const box = held.getBoundingClientRect();
       const goal = box.top + scrollY + box.height * m.hold.at - m.hold.y;
       const s = slack(held) / range || 0;
       const inside = (goal - s * top) / (1 - s);
-      scrollTo({ top: inside < top ? goal : inside > top + range ? goal + s * range : inside, behavior: "instant" });
+      jump(inside < top ? goal : inside > top + range ? goal + s * range : inside);
     }
     if (!calm) play(m.before, (x) => slack(x) * done(), m.way);
     delete el.dataset.still;
   }, [at]);
 
   const up = useCallback(() => {
-    if (at.frame) {
-      // Keep looking at the same spot, just from further away.
-      const y = innerHeight / 2;
-      const panes = [...document.querySelectorAll<HTMLElement>("[data-live]")].map((el) => ({ el, box: el.getBoundingClientRect() }));
-      const hit = panes.find(({ box }) => box.top <= y && box.bottom >= y);
-      go({ slug: at.slug }, hit && scrollY > 200 ? { id: hit.el.id, at: (y - hit.box.top) / hit.box.height, y } : "top");
-    } else if (at.slug) go({});
+    if (at.frame) go({ slug: at.slug }, middle());
+    else if (at.slug) go({});
   }, [at, go]);
 
   const key = useCallback(
@@ -155,6 +164,12 @@ export function Wall({ pieces, start }: { pieces: Piece[]; start: string[] }) {
     go(to, box ? { id: id!, at: (y - box.top) / box.height, y } : "top");
   };
 
+  const leave = (e: MouseEvent<HTMLAnchorElement>) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
+    e.preventDefault();
+    up();
+  };
+
   const side = at.frame ? (at.frame === "landing" ? "landing" : "screens") : "both";
 
   const social = me.links.map(({ label, href, Icon }) => (
@@ -167,26 +182,10 @@ export function Wall({ pieces, start }: { pieces: Piece[]; start: string[] }) {
     <main data-open={open ? "" : undefined} data-arriving={arriving ? "" : undefined}>
       <header className="bar">
         {open ? (
-          <>
-            <nav className="row switch" aria-label="Projects">
-              {pieces.map((p) => (
-                <a
-                  key={p.slug}
-                  className="flat"
-                  href={href({ slug: p.slug })}
-                  aria-label={p.name}
-                  title={p.name.toLowerCase()}
-                  aria-current={p === open ? "page" : undefined}
-                  onClick={press({ slug: p.slug })}
-                >
-                  {marks[p.slug] ?? p.name}
-                </a>
-              ))}
-            </nav>
-            <button type="button" className="flat" onClick={up} aria-label={at.frame ? "Back to the project" : "Close"}>
-              <IconX size={22} stroke={2.25} aria-hidden="true" />
-            </button>
-          </>
+          <a key={open.slug} className="pill" href={open.url} target="_blank" rel="noopener">
+            {open.url.replace(/^https:\/\/(www\.)?/, "")}
+            <IconArrowUpRight size={16} stroke={2} aria-hidden="true" />
+          </a>
         ) : (
           <nav className="row" aria-label="Links">
             {social}
@@ -197,9 +196,8 @@ export function Wall({ pieces, start }: { pieces: Piece[]; start: string[] }) {
       <div className="say" key={open?.slug ?? "home"}>
         <h1>{open ? open.line : me.about}</h1>
         {open && (
-          <a className="pill" href={open.url} target="_blank" rel="noopener">
-            {open.url.replace(/^https:\/\/(www\.)?/, "")}
-            <IconArrowUpRight size={16} stroke={2} aria-hidden="true" />
+          <a className="back" href={href(at.frame ? { slug: at.slug } : {})} onClick={leave}>
+            {at.frame ? `back to ${open.name}` : "all projects"}
           </a>
         )}
       </div>
@@ -262,7 +260,7 @@ export function Wall({ pieces, start }: { pieces: Piece[]; start: string[] }) {
         <a key={next.slug} className="next" href={href({ slug: next.slug })} onClick={press({ slug: next.slug })}>
           <span className="big">
             next, {next.name}
-            <IconArrowRight aria-hidden="true" />
+            <IconArrowDownRight aria-hidden="true" />
           </span>
           <span className="peek" style={{ "--fade": next.landing.wide.bg } as CSSProperties}>
             <Pane id="next-peek" frame={next.landing} live={false} onKey={key} />
@@ -273,7 +271,7 @@ export function Wall({ pieces, start }: { pieces: Piece[]; start: string[] }) {
           <p className="big">{me.ending}</p>
           <div className="row">
             {social}
-            <button type="button" className="flat" onClick={() => scrollTo({ top: 0, behavior: "smooth" })} aria-label="Back to the top">
+            <button type="button" className="flat" onClick={rise} aria-label="Back to the top">
               <IconArrowUp size={20} stroke={2} aria-hidden="true" />
             </button>
           </div>
