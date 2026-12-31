@@ -33,7 +33,7 @@ export function stop() {
 }
 
 function run(el: HTMLElement, to: Parameters<typeof animate>[1], how: Parameters<typeof animate>[2], style: Partial<CSSStyleDeclaration>) {
-  const raise = [el, el.closest<HTMLElement>(".col"), el.closest<HTMLElement>(".project")].filter((x) => x !== null);
+  const raise = [el, el.closest<HTMLElement>(".col"), el.closest<HTMLElement>(".project"), el.closest<HTMLElement>(".lane")].filter((x) => x !== null);
   Object.assign(el.style, style);
   // A column that travels with the scroll would carry a fixed page along.
   if (style.position) for (const r of raise.slice(1)) r.style.animation = "none";

@@ -7,6 +7,8 @@ export type Project = {
   line: string;
   /** How large that is on a phone, as a share of the width, so that its lines fill it. */
   fit: number;
+  /** On the wall it stands below this project, in the same column. For a short landing page. */
+  under?: string;
   /** Left out while a site is not online. */
   url?: string;
   /** Frozen pages in public/frames/<slug>-light and <slug>-dark, or <slug> for a site with one look, in order. "landing" is always there. */
@@ -75,26 +77,12 @@ export const projects: Project[] = [
     ],
   },
   {
-    slug: "4thstreet",
-    name: "4th Street",
-    short: "Launchpad backed by real assets",
-    line: "Launch a coin priced in a real asset, like gold\nor a stock. The price follows a set curve, and at the\ntarget, the money raised becomes its market.",
-    fit: 0.0843,
-    url: "https://4thstreet.fun",
-    screens: [
-      { id: "token", label: "One coin" },
-      { id: "board", label: "Board" },
-      { id: "launch", label: "Launch a coin" },
-      { id: "assets", label: "Assets" },
-      { id: "traits", label: "Market structures" },
-    ],
-  },
-  {
     slug: "westworld",
     name: "Westworld",
     short: "Coins with AI agents that code",
     line: "Launch a coin and an AI agent starts improving\nopen source code. Other computers test each change\nbefore it counts, and trading fees pay for its work.",
     fit: 0.0736,
+    under: "corvine",
     screens: [
       { id: "coin", label: "One coin" },
       { id: "explore", label: "Explore" },

@@ -220,19 +220,22 @@ html:not([data-theme="dark"]) .switch [data-for="dark"] {
   padding: 0 var(--edge);
 }
 
-/* One row of it. Its columns differ in length, so each travels at its own speed and they all end together. */
-.tier {
+/* Four columns of about the same length. What they still differ by is made up while scrolling, so they all end together. */
+.lanes {
   display: flex;
   align-items: flex-start;
   gap: var(--gap);
-  view-timeline: --row block;
+  view-timeline: --wall block;
 }
 
-main:not([data-open]) .tier + .tier {
-  margin-top: 64px;
+/* Two projects in one column. */
+[data-is="home"] > .pile {
+  display: flex;
+  flex-direction: column;
+  gap: 40px;
 }
 
-.project,
+.lane,
 .col {
   min-width: 0;
   flex: 1 1 0px;
@@ -271,6 +274,12 @@ main:not([data-open]) .tier + .tier {
   text-overflow: ellipsis;
 }
 
+/* In a column that is out of the way, everything is. */
+[data-is="shut"] > .pile > .project {
+  position: static;
+  width: auto;
+}
+
 /* The landing page in full, and beside it the app, the top of each page. */
 [data-is="open"] {
   gap: var(--gap);
@@ -286,13 +295,13 @@ main:not([data-open]) .tier + .tier {
 
 /* Whatever is not being looked at keeps its pages ready, out of sight and out of the way. */
 [data-is="shut"],
-:not([data-is="open"]) > [data-part="screens"],
+.project:not([data-is="open"]) > [data-part="screens"],
 [data-is="open"][data-side="screens"] > [data-part="landing"],
 [data-is="open"][data-side="landing"] > [data-part="screens"] {
   position: absolute;
   top: 0;
   left: var(--edge);
-  width: 33%;
+  width: 25%;
   height: 0;
   visibility: hidden;
 }
@@ -304,7 +313,7 @@ main[data-open] .tag {
 
 /* Older browsers cannot tie a column to the scroll. There a shorter one stops at its end and waits for the others. */
 @supports not (animation-timeline: view()) {
-  [data-is="home"],
+  .lane[data-is="home"],
   [data-is="open"][data-side="both"] > .col {
     position: sticky;
     top: min(0px, calc(100vh - var(--tall, 99999px)));
@@ -505,10 +514,10 @@ html:not([data-theme="dark"]) .slices[data-theme="dark"]:not([data-under]) {
   }
 
   @supports (animation-timeline: view()) {
-    [data-is="home"],
+    .lane[data-is="home"],
     [data-is="open"][data-side="both"] > .col {
       animation: keep-up linear both;
-      animation-timeline: --row;
+      animation-timeline: --wall;
       animation-range: contain 0% contain 100%;
     }
 
@@ -563,8 +572,8 @@ html:not([data-theme="dark"]) .slices[data-theme="dark"]:not([data-under]) {
     text-wrap: wrap;
   }
 
-  main:not([data-open]) .tier + .tier {
-    margin-top: 28px;
+  [data-is="home"] > .pile {
+    gap: 24px;
   }
 
   main[data-open] .say {

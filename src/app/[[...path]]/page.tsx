@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { early, type Early, type Theme } from "@/components/first";
-import { ROW, PHONE, sizes, srcSet, WIDE, type Part, type Stage } from "@/components/picture";
+import { PHONE, sizes, srcSet, WIDE, type Part, type Stage } from "@/components/picture";
 import { Wall } from "@/components/wall";
 import { pieces, type Frame } from "@/frames";
 import { me } from "@/me";
@@ -29,7 +29,7 @@ export default async function Page({ params }: Props) {
   const open = all.find((p) => p.slug === path[0]);
   const app = open?.screens.find((s) => s.id === path[1]);
   const first: { frame: Frame; part: Part; stage: Stage; slice: number }[] = !open
-    ? [0, 1].flatMap((slice) => all.slice(0, ROW).map((p) => ({ frame: p.landing, part: "landing" as const, stage: "wall" as const, slice })))
+    ? [0, 1].flatMap((slice) => all.filter((p) => !p.under).map((p) => ({ frame: p.landing, part: "landing" as const, stage: "wall" as const, slice })))
     : app
       ? [{ frame: app, part: "screen", stage: "full", slice: 0 }]
       : path[1]
