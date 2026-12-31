@@ -1,10 +1,11 @@
 import type { Metadata, Viewport } from "next";
-import { Inter } from "next/font/google";
+import { Inter, Newsreader } from "next/font/google";
 import type { ReactNode } from "react";
 import { me } from "@/me";
 import "./globals.css";
 
-// Set like Suisse Int’l (globals.css): the text cut at every size, pulled together when it is large.
+// Newsreader for the large sentences, Inter for everything small. globals.css sets the cut of each.
+const serif = Newsreader({ variable: "--serif", subsets: ["latin"], axes: ["opsz"] });
 const sans = Inter({ variable: "--sans", subsets: ["latin"], axes: ["opsz"] });
 
 export const metadata: Metadata = {
@@ -16,7 +17,7 @@ export const viewport: Viewport = { themeColor: "#dfe0e1" };
 
 export default function Layout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className={sans.variable}>
+    <html lang="en" className={`${serif.variable} ${sans.variable}`}>
       <body>{children}</body>
     </html>
   );

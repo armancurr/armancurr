@@ -3,6 +3,7 @@
 import { IconArrowDownRight, IconArrowUp, IconArrowUpRight } from "@tabler/icons-react";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent } from "react";
 import type { Piece } from "@/frames";
+import { Logo } from "@/logo";
 import { me } from "@/me";
 import { look, play, stop, type Look } from "./flip";
 import { glide, jump, rise, settle } from "./glide";
@@ -170,6 +171,13 @@ export function Wall({ pieces, start }: { pieces: Piece[]; start: string[] }) {
     up();
   };
 
+  const home = (e: MouseEvent<HTMLAnchorElement>) => {
+    if (open) return press({})(e);
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
+    e.preventDefault();
+    rise();
+  };
+
   const side = at.frame ? (at.frame === "landing" ? "landing" : "screens") : "both";
 
   const social = me.links.map(({ label, href, Icon }) => (
@@ -181,6 +189,9 @@ export function Wall({ pieces, start }: { pieces: Piece[]; start: string[] }) {
   return (
     <main data-open={open ? "" : undefined} data-arriving={arriving ? "" : undefined}>
       <header className="bar">
+        <a className="logo" href="/" onClick={home} aria-label="All projects">
+          <Logo />
+        </a>
         {open ? (
           <a key={open.slug} className="pill" href={open.url} target="_blank" rel="noopener">
             {open.url.replace(/^https:\/\/(www\.)?/, "")}
