@@ -9,7 +9,7 @@ const sans = Funnel_Sans({ variable: "--sans", subsets: ["latin"] });
 export const metadata: Metadata = {
   metadataBase: new URL(me.site),
   title: me.title,
-  description: me.about,
+  description: me.about.replaceAll("\n", " "),
 };
 export const viewport: Viewport = { themeColor: "#dfe0e1" };
 

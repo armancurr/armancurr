@@ -26,6 +26,14 @@ const middle = (): Anchor | "top" => {
   return hit && scrollY > 200 ? { id: hit.el.id, at: (y - hit.box.top) / hit.box.height, y } : "top";
 };
 
+/** Text with its line breaks chosen by hand. Narrow screens ignore them and wrap as usual. */
+const lines = (text: string) =>
+  text.split("\n").map((line) => (
+    <span key={line} className="line">
+      {line}{" "}
+    </span>
+  ));
+
 export function Wall({ pieces, start }: { pieces: Piece[]; start: string[] }) {
   const [at, setAt] = useState<At>(() => read(start));
   // The strips rise once, and only for somebody who arrives on the home page.
@@ -205,7 +213,7 @@ export function Wall({ pieces, start }: { pieces: Piece[]; start: string[] }) {
       </header>
 
       <div className="say" key={open?.slug ?? "home"}>
-        <h1>{open ? open.line : me.about}</h1>
+        <h1>{lines(open ? open.line : me.about)}</h1>
         {open && (
           <a className="back" href={href(at.frame ? { slug: at.slug } : {})} onClick={leave}>
             {at.frame ? `back to ${open.name}` : "all projects"}
@@ -279,7 +287,7 @@ export function Wall({ pieces, start }: { pieces: Piece[]; start: string[] }) {
         </a>
       ) : (
         <footer className="end">
-          <p className="big">{me.ending}</p>
+          <p className="big">{lines(me.ending)}</p>
           <div className="row">
             {social}
             <button type="button" className="flat" onClick={rise} aria-label="Back to the top">

@@ -139,6 +139,14 @@ button {
   text-wrap: pretty;
 }
 
+/* Wide enough for the longest line: break where the text says to. */
+@media (min-width: 820px) {
+  .line {
+    display: block;
+    white-space: nowrap;
+  }
+}
+
 .back {
   align-self: flex-start;
   /* Room for a finger, without moving the words. */
