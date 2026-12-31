@@ -43,7 +43,7 @@ export const projects: Project[] = [
   {
     slug: "bankd",
     name: "Bankd",
-    short: "A prop firm for memecoin traders",
+    short: "Prop firm for memecoin traders",
     line: "Trade with practice money at real prices. Pass two\nstages without losing too much and Bankd gives you up to\n$25,000 to trade. Keep up to 85% of the profit in SOL.",
     url: "https://www.bankd.fun",
     screens: [
@@ -57,7 +57,7 @@ export const projects: Project[] = [
   {
     slug: "rattlepawn",
     name: "Rattlepawn",
-    short: "A pawn shop for memecoins",
+    short: "Pawn shop for memecoins",
     line: "Lock up your memecoins and borrow SOL from\nanother trader on your terms. A crash can’t take your coins,\nand you get them back when you pay on time.",
     url: "https://www.rattlepawn.fun",
     screens: [

@@ -11,7 +11,7 @@ export const metadata: Metadata = {
   title: me.title,
   description: me.about.replaceAll("\n", " "),
 };
-export const viewport: Viewport = { themeColor: "#dfe0e1" };
+export const viewport: Viewport = { themeColor: "#ffffff" };
 
 export default function Layout({ children }: { children: ReactNode }) {
   return (
