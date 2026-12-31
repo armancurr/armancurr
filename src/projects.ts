@@ -58,7 +58,7 @@ export const projects: Project[] = [
     slug: "rattlepawn",
     name: "Rattlepawn",
     short: "A pawn shop for memecoins",
-    line: "Lock up your memecoins and borrow SOL from another trader instead of selling. You set the terms, and a price crash can’t take your coins. Pay back on time and you get them back.",
+    line: "Lock up your memecoins and borrow SOL from another trader on your terms. A crash can’t take your coins, and you get them back when you pay on time.",
     url: "https://www.rattlepawn.fun",
     screens: [
       { id: "market", label: "Market" },
